@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, ThemeMessageRule, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
-import { ACT_LEN, buildHighway } from './highway.js'
+import { ACT_LEN, ACT_NEWS, buildHighway } from './highway.js'
 import type { Phase, Weather } from './highway.js'
 import { localClock, localDate, twilightAt, NWS_URL, phaseAt, seasonAt, WEATHER_URL, weatherFromCode, weatherFromText } from './sky.js'
 import { WHEEL, WORDS } from './spinner.js'
@@ -201,6 +201,7 @@ const actLen = (): number => ACT_LEN[variant] ?? 912
 let variant = 0
 let variantStart = 0
 let lastTw = ''
+let lastNews = ''
 
 const rephase = (svg: string, off: number): string => {
   const o = off.toFixed(2)
@@ -323,6 +324,14 @@ export const register: Register = on => {
     }
     variantStart = Date.now() - into * 1000
     $.clock.every(5000, () => {
+      // A "breaking news" notice when the chase or the crash begins and the news helicopter goes up.
+      const news = ACT_NEWS[variant]
+      const into = (Date.now() - variantStart) / 1000
+
+      if (news !== null && news !== undefined && into >= news.t && into < news.t + 15 && lastNews !== `${variant}/${variantStart}`) {
+        lastNews = `${variant}/${variantStart}`
+        $.ui.toast(news.kind === 'chase' ? 'Breaking news: police chase on I-40. The news helicopter is on it.' : 'Breaking news: crash on I-40, a lane is closed. The news helicopter is overhead.', { timeoutMs: 8000 })
+      }
       if (Date.now() - variantStart >= actLen() * 1000) {
         variantStart += actLen() * 1000
         variant = (variant + 1) % VARIANTS
