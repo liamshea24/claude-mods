@@ -203,6 +203,11 @@ const pagesFor = (s: { wx: Weather; tempF: number | null; ctx?: number; usd?: nu
 // take turns. The picture is redrawn whenever the sign or the sky changes, so every animation is started
 // part-way in (a negative delay), which keeps the road's timeline running instead of restarting it.
 const VARIANTS = ACT_LEN.length
+
+// A press handler returns at once: waiting for a command to finish would run past the 10 second limit.
+const fire = (p: Promise<unknown>): void => {
+  p.catch(() => undefined)
+}
 const actLen = (): number => ACT_LEN[variant] ?? 912
 let variant = 0
 let variantStart = 0
@@ -867,10 +872,10 @@ export const register: Register = on => {
         </Box>
         <Text weight="medium">Screen: {mode === -1 ? 'news camera during chases and crashes' : mode === -2 ? 'off' : SCREEN_NAMES[mode]}</Text>
         <Box gap={1} alignItems="center">
-          <Button key="s-prev" label="Prev" onPress={() => $.command.run({ command: 'screen', args: 'prev' })} />
-          <Button key="s-next" label="Next" onPress={() => $.command.run({ command: 'screen', args: 'next' })} />
-          <Button key="s-auto" label="Auto" onPress={() => $.command.run({ command: 'screen', args: 'auto' })} />
-          <Button key="s-off" label="Off" onPress={() => $.command.run({ command: 'screen', args: 'off' })} />
+          <Button key="s-prev" label="Prev" onPress={() => fire($.command.run({ command: 'screen', args: 'prev' }))} />
+          <Button key="s-next" label="Next" onPress={() => fire($.command.run({ command: 'screen', args: 'next' }))} />
+          <Button key="s-auto" label="Auto" onPress={() => fire($.command.run({ command: 'screen', args: 'auto' }))} />
+          <Button key="s-off" label="Off" onPress={() => fire($.command.run({ command: 'screen', args: 'off' }))} />
         </Box>
       </Box>
     )

@@ -4,6 +4,11 @@ import type { Register } from 'claude-code'
 import type { Dash } from '../types'
 
 const COLD_MS = 5 * 60 * 1000
+
+// A press handler returns at once: waiting for a prompt or a command to finish would run past the 10 second limit.
+const fire = (p: Promise<unknown>): void => {
+  p.catch(() => undefined)
+}
 const INITIAL: Dash = {
   edits: 0, logged: 0, isLaterOn: false,
   fixBefore: '', fixAfter: '', isFixHidden: true, isFixOpen: false,
@@ -199,10 +204,7 @@ export const register: Register = on => {
         {unlogged > 0 && !s.isLaterOn && (
           <Box gap={1} alignItems="center">
             <Text size="footnote">{unlogged} file edits not logged yet</Text>
-            <Button key="log" label="Log it" onPress={async () => {
-              await update($, dash, d => ({ ...d, logged: d.edits }))
-              await $.prompt.submit({ text: LOG_PROMPT, asUser: true })
-            }} />
+            <Button key="log" label="Log it" onPress={() => fire(update($, dash, d => ({ ...d, logged: d.edits })).then(() => $.prompt.submit({ text: LOG_PROMPT, asUser: true })))} />
             <Button key="later" label="Later" onPress={() => update($, dash, d => ({ ...d, isLaterOn: true }))} />
           </Box>
         )}
@@ -231,18 +233,18 @@ export const register: Register = on => {
           </Box>
           <Box flexDirection="column" gap={1} alignItems="flex-end">
             <Box gap={1}>
-              <Button key="review" label="Review" onPress={() => $.prompt.submit({ text: 'Review the changes made in this chat for bugs and missed edge cases.', asUser: true })} />
-              <Button key="audit" label="Audit" onPress={() => $.prompt.submit({ text: 'Audit the changes made in this chat for security issues and risky assumptions.', asUser: true })} />
-              <Button key="handoff" label="Handoff" onPress={() => $.prompt.submit({ text: 'Write a handoff prompt for a fresh session: the goal, files touched and why, decisions made, what is done, remaining tasks in order, and gotchas. Output it in one fenced block.', asUser: true })} />
-              <Button key="tests" label="Tests" onPress={() => $.prompt.submit({ text: "Run this project's tests (find the right command first). Reply with one line: passed or failed, and what failed.", asUser: true })} />
+              <Button key="review" label="Review" onPress={() => fire($.prompt.submit({ text: 'Review the changes made in this chat for bugs and missed edge cases.', asUser: true }))} />
+              <Button key="audit" label="Audit" onPress={() => fire($.prompt.submit({ text: 'Audit the changes made in this chat for security issues and risky assumptions.', asUser: true }))} />
+              <Button key="handoff" label="Handoff" onPress={() => fire($.prompt.submit({ text: 'Write a handoff prompt for a fresh session: the goal, files touched and why, decisions made, what is done, remaining tasks in order, and gotchas. Output it in one fenced block.', asUser: true }))} />
+              <Button key="tests" label="Tests" onPress={() => fire($.prompt.submit({ text: "Run this project's tests (find the right command first). Reply with one line: passed or failed, and what failed.", asUser: true }))} />
               <Button key="edits" label="Edits" onPress={() => $.ui.open({ id: 'edits', title: 'Edits' })} />
             </Box>
             <Box gap={1}>
               <Button key="details" label="Details" onPress={() => $.ui.open({ id: 'meter', title: 'Meter' })} />
-              <Button key="scrprev" label="Screen <" onPress={() => $.command.run({ command: 'screen', args: 'prev' })} />
-              <Button key="scrnext" label="Screen >" onPress={() => $.command.run({ command: 'screen', args: 'next' })} />
-              <Button key="scrauto" label="Auto" onPress={() => $.command.run({ command: 'screen', args: 'auto' })} />
-              <Button key="scroff" label="Off" onPress={() => $.command.run({ command: 'screen', args: 'off' })} />
+              <Button key="scrprev" label="Screen <" onPress={() => fire($.command.run({ command: 'screen', args: 'prev' }))} />
+              <Button key="scrnext" label="Screen >" onPress={() => fire($.command.run({ command: 'screen', args: 'next' }))} />
+              <Button key="scrauto" label="Auto" onPress={() => fire($.command.run({ command: 'screen', args: 'auto' }))} />
+              <Button key="scroff" label="Off" onPress={() => fire($.command.run({ command: 'screen', args: 'off' }))} />
             </Box>
           </Box>
         </Box>
