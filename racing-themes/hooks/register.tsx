@@ -4,7 +4,7 @@ import type { EngineInterface, Register, ThemeMessageRule, ThemeSetArgs } from '
 import { makeColors } from './make-colors.js'
 import { ACT_LEN, ACT_NEWS, buildHighway } from './highway.js'
 import type { Phase, Weather } from './highway.js'
-import { clean, firstHeadline, localClock, localDate, NEWS_URL, twilightAt, NWS_URL, phaseAt, seasonAt, WEATHER_URL, weatherFromCode, weatherFromText } from './sky.js'
+import { clean, firstHeadline, headlinesOf, localClock, localDate, NEWS_URL, twilightAt, NWS_URL, phaseAt, seasonAt, WEATHER_URL, weatherFromCode, weatherFromText } from './sky.js'
 import { WHEEL, WORDS } from './spinner.js'
 
 type Color = NonNullable<ThemeMessageRule['color']>
@@ -162,7 +162,7 @@ const LOOKS: Record<string, ThemeSetArgs> = {
   },
 }
 
-const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false, pin: -1, screen: -1, rain: [], headline: '', source: '', todos: [], git: null, count: null, mine: [], spot: null, activity: [] })
+const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false, pin: -1, screen: -1, rain: [], headline: '', source: '', heads: [], todos: [], git: null, count: null, mine: [], spot: null, activity: [] })
 
 // What the person forced with /time and /weather; otherwise the real Chapel Hill sky.
 let forcedPhase: Phase | undefined
@@ -225,7 +225,7 @@ const rephase = (svg: string, off: number): string => {
 // What the screen in the corner shows: -1 follows the news (chase and crash), -2 is off, 0 and up pin a page.
 const SCREEN_NAMES = ['CAMERA', 'GAUGES', 'LOCAL NEWS', 'WEATHER', 'TO-DO', 'GIT', 'COUNTDOWN', 'SCHEDULE', 'FOR YOU', 'SPOTIFY']
 
-const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[]; spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string; cover?: string[]; dur?: number; since?: number; exact?: boolean } | null; activity?: string[] }, now: number) => {
+const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; heads?: string[]; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[]; spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string; cover?: string[]; dur?: number; since?: number; exact?: boolean } | null; activity?: string[] }, now: number) => {
   const page = s.screen ?? -1
   const base = { page }
 
@@ -248,6 +248,7 @@ const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: numb
     wx: s.wx,
     rain: s.rain ?? [],
     headline: s.headline ?? '',
+    heads: (s.heads ?? []).map(h => clean(h).slice(0, 96)),
     source: s.source ?? '',
     todos: (s.todos ?? []).slice(0, 7),
     git: s.git ?? null,
@@ -602,7 +603,9 @@ async function refreshNews($: EngineInterface) {
   const found = firstHeadline(res.text)
 
   if (found !== null) {
-    await update($, sky, s => ({ ...s, headline: clean(found[0]).slice(0, 120), source: clean(found[1]).slice(0, 24) }))
+    const heads = headlinesOf(res.text, 6).map(h => clean(h).slice(0, 96))
+
+    await update($, sky, s => ({ ...s, headline: clean(found[0]).slice(0, 120), source: clean(found[1]).slice(0, 24), heads }))
   }
 }
 

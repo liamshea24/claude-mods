@@ -796,6 +796,7 @@ export type Screen = {
   wx?: Weather
   rain?: number[]
   headline?: string
+  heads?: string[]
   source?: string
   todos?: { text: string; done: boolean }[]
   git?: { branch: string; last: string; dirty: number; files?: string[] } | null
@@ -870,13 +871,17 @@ const pagePanel = (sc: Screen): string => {
         `<path d="M8 ${y + 33}H292" stroke="#0c1626" stroke-width="26" stroke-dasharray="2 26.4" stroke-dashoffset="-26.4"/>`
     })
   } else if (sc.page === 2) {
-    const head = sc.headline !== undefined && sc.headline !== '' ? sc.headline : 'NO LOCAL NEWS YET'
+    const heads = sc.heads ?? []
 
-    body += lines(wrap(head, 34).slice(0, 7), 8, 26, 18, BRIGHT)
-    if (sc.headline === undefined || sc.headline === '') {
+    if (heads.length === 0) {
+      body += lines(wrap(sc.headline !== undefined && sc.headline !== '' ? sc.headline : 'NO LOCAL NEWS YET', 34).slice(0, 7), 8, 26, 18, BRIGHT)
       body += t('CHECKING EVERY 30 MINUTES', 2, DIM, 8, 70)
+    } else {
+      heads.slice(0, 5).forEach((h, i) => {
+        body += lines(wrap(h, 33).slice(0, 2), 8, 24 + i * 34, 15, i === 0 ? BRIGHT : '#e6e9f0', 2)
+      })
     }
-    body += t((sc.source ?? '').slice(0, 34), 2, AMBER, 8, 168) + t('CHAPEL HILL NC', 2, DIM, 8, 186)
+    body += t('CHAPEL HILL NEWS', 2, DIM, 8, 190)
   } else if (sc.page === 3) {
     const wx = sc.wx ?? 'clear'
     const sun = '<rect x="344" y="56" width="52" height="52" fill="#ffd34a"/><rect x="364" y="40" width="12" height="12" fill="#ffd34a"/><rect x="364" y="112" width="12" height="12" fill="#ffd34a"/><rect x="326" y="74" width="12" height="12" fill="#ffd34a"/><rect x="402" y="74" width="12" height="12" fill="#ffd34a"/>'

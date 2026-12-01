@@ -128,6 +128,24 @@ export const clean = (text: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
 
+// Every headline of a news feed (up to max), each as "TITLE (SOURCE)".
+export const headlinesOf = (xml: string, max: number): string[] => {
+  const out: string[] = []
+
+  for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const raw = /<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/.exec(m[1] ?? '')?.[1]
+
+    if (raw !== undefined && out.length < max) {
+      const text = raw.replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')
+      const cut = text.lastIndexOf(' - ')
+
+      out.push(cut > 10 ? `${text.slice(0, cut)} (${text.slice(cut + 3)})` : text)
+    }
+  }
+
+  return out
+}
+
 // The first headline of a news feed: [title, source].
 export const firstHeadline = (xml: string): [string, string] | null => {
   const item = /<item>([\s\S]*?)<\/item>/.exec(xml)?.[1]
