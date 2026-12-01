@@ -801,7 +801,7 @@ export type Screen = {
   git?: { branch: string; last: string; dirty: number; files?: string[] } | null
   count?: { label: string; days: number } | null
   mine?: { text: string; done: boolean }[]
-  spot?: { state: string; title: string; artist: string; album: string; pct: number } | null
+  spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string } | null
   activity?: string[]
   into?: number
 }
@@ -981,6 +981,9 @@ const pagePanel = (sc: Screen): string => {
 
     if (sp === null || sp === undefined || sp.state === 'none') {
       body += t('NOTHING PLAYING', 2, BRIGHT, 8, 26) + t('START A SONG ON SPOTIFY', 2, DIM, 8, 46)
+      if (sp !== null && sp !== undefined && sp.raw !== undefined && sp.raw !== '') {
+        body += t('SPOTIFY SAYS', 2, AMBER, 8, 80) + lines(wrap(sp.raw, 34).slice(0, 5), 8, 100, 18, '#aab4c4')
+      }
     } else if (sp.state === 'auth') {
       body += t('SIGN IN TO SPOTIFY', 2, AMBER, 8, 26) + t('IN CLAUDE CONNECTOR', 2, BRIGHT, 8, 50) + t('SETTINGS, THEN TYPE', 2, BRIGHT, 8, 68) + t('/SCREEN SPOTIFY', 2, DIM, 8, 86)
     } else if (sp.state === 'error') {

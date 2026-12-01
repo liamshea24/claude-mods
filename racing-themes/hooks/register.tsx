@@ -220,7 +220,7 @@ const rephase = (svg: string, off: number): string => {
 // What the screen in the corner shows: -1 follows the news (chase and crash), -2 is off, 0 and up pin a page.
 const SCREEN_NAMES = ['CAMERA', 'GAUGES', 'LOCAL NEWS', 'WEATHER', 'TO-DO', 'GIT', 'COUNTDOWN', 'SCHEDULE', 'FOR YOU', 'SPOTIFY']
 
-const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[]; spot?: { state: string; title: string; artist: string; album: string; pct: number } | null; activity?: string[] }, now: number) => {
+const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[]; spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string } | null; activity?: string[] }, now: number) => {
   const page = s.screen ?? -1
   const base = { page }
 
@@ -352,6 +352,7 @@ async function refreshSpotify($: EngineInterface) {
   let artist = ''
   let album = ''
   let pct = 0
+  let raw = ''
 
   try {
     let result: { content?: { type?: string; text?: string }[]; isError?: boolean } | undefined
@@ -374,16 +375,54 @@ async function refreshSpotify($: EngineInterface) {
         state = 'auth'
       } else {
         try {
-          const data = JSON.parse(text) as { is_playing?: boolean; progress_ms?: number; item?: { name?: string; duration_ms?: number; artists?: { name?: string }[]; album?: { name?: string }; show?: { name?: string } } | null }
+          const data: unknown = JSON.parse(text)
+          const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
+          // The track is the first object (searching down) that has a name and an artist, artists or album.
+          const find = (v: unknown, depth: number): Record<string, unknown> | null => {
+            if (depth > 6) {
+              return null
+            }
+            if (isObj(v)) {
+              if (typeof v.name === 'string' && (v.artists !== undefined || v.artist !== undefined || v.album !== undefined)) {
+                return v
+              }
+              for (const k of Object.keys(v)) {
+                const hit = find(v[k], depth + 1)
 
-          if (data.item === null || data.item === undefined) {
+                if (hit !== null) {
+                  return hit
+                }
+              }
+            } else if (Array.isArray(v)) {
+              for (const x of v) {
+                const hit = find(x, depth + 1)
+
+                if (hit !== null) {
+                  return hit
+                }
+              }
+            }
+
+            return null
+          }
+          const nameOf = (v: unknown): string => (typeof v === 'string' ? v : isObj(v) && typeof v.name === 'string' ? v.name : '')
+          const track = find(data, 0)
+          const root = isObj(data) ? data : {}
+
+          if (track === null) {
             state = 'none'
+            raw = clean(text).slice(0, 90)
           } else {
-            state = data.is_playing === false ? 'paused' : 'playing'
-            title = clean(data.item.name ?? '').slice(0, 60)
-            artist = clean((data.item.artists ?? []).map(a => a.name ?? '').join(' AND ') || data.item.show?.name || '').slice(0, 50)
-            album = clean(data.item.album?.name ?? '').slice(0, 50)
-            pct = data.item.duration_ms !== undefined && data.item.duration_ms > 0 ? Math.round(((data.progress_ms ?? 0) / data.item.duration_ms) * 100) : 0
+            const playing = root.is_playing ?? root.isPlaying ?? root.playing
+            const dur = Number(track.duration_ms ?? track.durationMs ?? 0)
+            const prog = Number(root.progress_ms ?? root.progressMs ?? 0)
+            const artists = Array.isArray(track.artists) ? track.artists.map(nameOf).filter(n => n !== '').join(' AND ') : nameOf(track.artists ?? track.artist)
+
+            state = playing === false ? 'paused' : 'playing'
+            title = clean(String(track.name)).slice(0, 60)
+            artist = clean(artists).slice(0, 50)
+            album = clean(nameOf(track.album)).slice(0, 50)
+            pct = dur > 0 ? Math.round((prog / dur) * 100) : 0
           }
         } catch {
           // Not JSON: read lines like "Track: ..." and "Artist: ...".
@@ -393,13 +432,16 @@ async function refreshSpotify($: EngineInterface) {
           artist = line(/artists?\W+([^\n]+)/i)
           album = line(/album\W+([^\n]+)/i)
           state = /no active|nothing is playing|not playing/i.test(text) || title === '' ? 'none' : /paused/i.test(text) ? 'paused' : 'playing'
+          if (state === 'none') {
+            raw = clean(text).slice(0, 90)
+          }
         }
       }
     }
   } catch (error) {
     state = /sign in|auth/i.test(String(error)) ? 'auth' : 'error'
   }
-  await update($, sky, s => ({ ...s, spot: { state, title, artist, album, pct } }))
+  await update($, sky, s => ({ ...s, spot: { state, title, artist, album, pct, raw } }))
 }
 
 // The newest local headline, from a news feed.
