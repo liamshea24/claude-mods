@@ -801,7 +801,7 @@ export const register: Register = on => {
     } else if (names[arg] !== undefined) {
       screen = names[arg] ?? 0
     } else {
-      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify.` }
+      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. (racing-themes 0.27.4.) Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify.` }
     }
     await update($, sky, d => ({ ...d, screen }))
     if (screen === 9) {
