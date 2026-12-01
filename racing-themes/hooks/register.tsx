@@ -402,6 +402,32 @@ async function fetchCover($: EngineInterface, url: string): Promise<string[]> {
   }
 }
 
+// Looks a track up by its Spotify code (once per track): title, artist, album, cover and length, from the track's page.
+async function spotLookup($: EngineInterface, kind: string, id: string) {
+  if (id === spotId) {
+    return
+  }
+  try {
+    const page = await getText($, `https://open.spotify.com/${kind}/${id}`, ['Accept-Language: en-US'])
+    const head = /<title>([^<]*)<\/title>/.exec(page.text)?.[1] ?? ''
+    const m = /^(.*?) - (?:Song|song|Single|Podcast|Episode)[^|]*? by (.*?) \| Spotify/.exec(head) ?? /^(.*?) \| Spotify/.exec(head)
+    const desc = (/property="og:description" content="([^"]*)"/.exec(page.text)?.[1] ?? '').split(' \u00b7 ')
+    const img = /property="og:image" content="([^"]*)"/.exec(page.text)?.[1] ?? ''
+    const dur = Number(/name="music:duration" content="(\d+)"/.exec(page.text)?.[1] ?? 0)
+
+    spotId = id
+    spotTitle = clean(m?.[1] ?? '').slice(0, 60)
+    spotArtist = clean(m?.[2] ?? desc[0] ?? '').slice(0, 50)
+    spotAlbum = kind === 'track' ? clean(desc[1] ?? '').slice(0, 50) : ''
+    spotDur = Number.isFinite(dur) ? dur : 0
+    spotExact = spotSince > 0
+    spotSince = Date.now()
+    spotCover = img !== '' ? await fetchCover($, img) : []
+  } catch {
+    spotId = ''
+  }
+}
+
 // What Spotify says is playing, through the connector; the answer's shape is read loosely.
 async function refreshSpotify($: EngineInterface) {
   let state = 'none'
@@ -469,7 +495,17 @@ async function refreshSpotify($: EngineInterface) {
           const track = find(data, 0)
           const root = isObj(data) ? data : {}
 
-          if (track === null) {
+          const code = /spotify:(track|episode):([A-Za-z0-9]{10,})/.exec(text)
+
+          if (track === null && code !== null) {
+            // The connector names the track by its code only: look it up on the track's page.
+            await spotLookup($, code[1] ?? 'track', code[2] ?? '')
+            state = 'playing'
+            title = spotTitle !== '' ? spotTitle : 'A SONG IS PLAYING'
+            artist = spotArtist
+            album = spotAlbum
+            pct = 0
+          } else if (track === null) {
             state = 'none'
             raw = clean(text).slice(0, 90)
           } else {
@@ -492,27 +528,7 @@ async function refreshSpotify($: EngineInterface) {
             const kind = uri[1] ?? 'track'
             const id = uri[2] ?? ''
 
-            if (id !== spotId) {
-              try {
-                const page = await getText($, `https://open.spotify.com/${kind}/${id}`, ['Accept-Language: en-US'])
-                const head = /<title>([^<]*)<\/title>/.exec(page.text)?.[1] ?? ''
-                const m = /^(.*?) - (?:Song|song|Single|Podcast|Episode)[^|]*? by (.*?) \| Spotify/.exec(head) ?? /^(.*?) \| Spotify/.exec(head)
-                const desc = (/property="og:description" content="([^"]*)"/.exec(page.text)?.[1] ?? '').split(' \u00b7 ')
-                const img = /property="og:image" content="([^"]*)"/.exec(page.text)?.[1] ?? ''
-                const dur = Number(/name="music:duration" content="(\d+)"/.exec(page.text)?.[1] ?? 0)
-
-                spotId = id
-                spotTitle = clean(m?.[1] ?? '').slice(0, 60)
-                spotArtist = clean(m?.[2] ?? desc[0] ?? '').slice(0, 50)
-                spotAlbum = kind === 'track' ? clean(desc[1] ?? '').slice(0, 50) : ''
-                spotDur = Number.isFinite(dur) ? dur : 0
-                spotExact = spotSince > 0
-                spotSince = Date.now()
-                spotCover = img !== '' ? await fetchCover($, img) : []
-              } catch {
-                spotId = ''
-              }
-            }
+            await spotLookup($, kind, id)
             state = 'playing'
             title = spotTitle !== '' ? spotTitle : 'A SONG IS PLAYING'
             artist = spotArtist
