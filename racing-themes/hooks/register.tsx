@@ -375,7 +375,7 @@ async function refreshSpotify($: EngineInterface) {
         state = 'auth'
       } else if (/content not available|cannot be di/i.test(text)) {
         state = 'unavail'
-        raw = clean(text).slice(0, 90)
+        raw = clean(text).slice(0, 220)
       } else {
         try {
           const data: unknown = JSON.parse(text)

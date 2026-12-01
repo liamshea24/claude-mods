@@ -988,6 +988,9 @@ const pagePanel = (sc: Screen): string => {
       body += t('SIGN IN TO SPOTIFY', 2, AMBER, 8, 26) + t('IN CLAUDE CONNECTOR', 2, BRIGHT, 8, 50) + t('SETTINGS, THEN TYPE', 2, BRIGHT, 8, 68) + t('/SCREEN SPOTIFY', 2, DIM, 8, 86)
     } else if (sp.state === 'unavail') {
       body += t('SPOTIFY WONT SHOW THIS', 2, AMBER, 8, 26) + t('IT CANT READ WHAT IS PLAYING', 2, BRIGHT, 8, 52) + t('AN AD, PODCAST, VIDEO, LOCAL', 2, DIM, 8, 76) + t('FILE OR PRIVATE SESSION CAN DO', 2, DIM, 8, 94) + t('THAT. TRY A NORMAL SONG', 2, DIM, 8, 112)
+      if (sp.raw !== undefined && sp.raw !== '') {
+        body += t('IT SAID', 2, AMBER, 8, 136) + lines(wrap(sp.raw, 34).slice(0, 3), 8, 154, 16, '#aab4c4')
+      }
     } else if (sp.state === 'error') {
       body += t('CANT REACH SPOTIFY', 2, AMBER, 8, 26) + t('TRYING AGAIN SOON', 2, DIM, 8, 46)
     } else {
