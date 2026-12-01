@@ -513,19 +513,19 @@ const scenarios = (heli: boolean, only?: (id: string) => boolean): string => {
 // An event started by a command (/carcrash): drawn on top of the road for LIVE_LEN seconds, from the moment it began.
 // Its timing uses calc() so the page's time shift leaves it alone; each rebuild restarts it at the right point.
 export const LIVE_LEN = 45
+let liveDelay = ''
+const anim = (name: string, keys: string, len = LIVE_LEN): void => {
+  rules += `.${name}{animation:${name} ${len}s linear both;animation-delay:${liveDelay}}\n@keyframes ${name}{${keys}}\n`
+}
 const liveCrash = (ago: number): string => {
   const xc = 730
   const yc = 640
-  const d = `calc(${(-ago).toFixed(2)}s)`
-  const anim = (name: string, keys: string, extra = '') => {
-    rules += `.${name}{animation:${name} ${LIVE_LEN}s linear both;animation-delay:${d}${extra}}\n@keyframes ${name}{${keys}}\n`
-  }
+  liveDelay = `calc(${(-ago).toFixed(2)}s)`
   anim('lvpol', '0%{transform:translateY(-330px)}12%{transform:translateY(0)}84%{transform:translateY(0)}96%{transform:translateY(-330px)}100%{transform:translateY(-330px)}')
   anim('lvcones', '0%{opacity:0}2%{opacity:1}92%{opacity:1}96%{opacity:0}100%{opacity:0}')
   anim('lvqueue', '0%{opacity:0}3%{opacity:1}88%{opacity:1}92%{opacity:0}100%{opacity:0}')
   anim('lvsmoke', '0%{opacity:0}3%{opacity:.85}86%{opacity:.85}92%{opacity:0}100%{opacity:0}')
   anim('lvflash', '0%{opacity:1}2%{opacity:0}4%{opacity:1}6%{opacity:0}100%{opacity:0}')
-  rules += '.lvred{animation:lvon 1.2s steps(1) infinite}.lvblue{animation:lvon 1.2s steps(1) infinite reverse}@keyframes lvon{0%{opacity:1}50%{opacity:0}100%{opacity:1}}\n'
   const car = (x: number, y: number, c: string, rot: number) => `<rect x="${x}" y="${y}" width="18" height="30" fill="${c}" transform="rotate(${rot} ${x + 9} ${y + 15})"/><rect x="${x + 3}" y="${y + 4}" width="12" height="6" fill="#9fc8e8" transform="rotate(${rot} ${x + 9} ${y + 15})"/>`
   const queue = [yc - 170, yc - 140].map(y => car(xc - 30, y, '#c9ced8', 0)).join('')
   const cones = [0, 1, 2, 3, 4].map(k => `<rect x="${xc - 28 + k * 16}" y="${yc - 100}" width="8" height="8" fill="#ff7a1a"/>`).join('') +
@@ -542,12 +542,59 @@ const liveCrash = (ago: number): string => {
     police
   )
 }
+// A police chase: one car runs up the left lane with a police car behind it, lights on.
+const liveChase = (ago: number): string => {
+  liveDelay = `calc(${(-ago).toFixed(2)}s)`
+  anim('lvrun', '0%{transform:translateY(420px)}100%{transform:translateY(-420px)}')
+  anim('lvchase', '0%{transform:translateY(470px)}100%{transform:translateY(-370px)}')
+  anim('lvlights', '0%{opacity:0}4%{opacity:1}94%{opacity:1}100%{opacity:0}')
+  const suspect = `<g class="lvrun"><rect x="706" y="560" width="18" height="30" fill="#d6402f"/><rect x="709" y="564" width="12" height="6" fill="#9fc8e8"/></g>`
+  const police = `<g class="lvchase"><rect x="706" y="600" width="18" height="30" fill="#1c2540"/><rect x="706" y="612" width="18" height="4" fill="#ffffff"/><rect class="lvred" x="708" y="596" width="6" height="5" fill="#ff2a2a"/><rect class="lvblue" x="716" y="596" width="6" height="5" fill="#2a7aff"/></g>`
+
+  return `<g class="lvlights">${suspect}${police}</g>`
+}
+
+// A breakdown: a car on the shoulder with hazard lights; a tow truck arrives, hooks it up and takes it away.
+const liveBreakdown = (ago: number): string => {
+  liveDelay = `calc(${(-ago).toFixed(2)}s)`
+  anim('lvtow', '0%{transform:translateY(-330px)}22%{transform:translateY(0)}78%{transform:translateY(0)}100%{transform:translateY(-330px)}')
+  const car = '<rect x="684" y="590" width="18" height="30" fill="#c9ced8"/><rect x="687" y="594" width="12" height="6" fill="#9fc8e8"/>'
+  const truck = '<rect x="684" y="640" width="20" height="36" fill="#f2b233"/><rect x="686" y="642" width="16" height="8" fill="#2b2f38"/><rect x="684" y="680" width="20" height="8" fill="#2b2f38"/>'
+  const hook = '<rect x="692" y="626" width="4" height="14" fill="#8a8a92"/>'
+
+  return `<g class="lvtow"><g>${car}</g>${truck}${hook}<rect class="lvhaz" x="682" y="588" width="5" height="5" fill="#ff9a1a"/><rect class="lvhaz" x="700" y="588" width="5" height="5" fill="#ff9a1a"/></g>`
+}
+
+// A traffic stop: a police car on the shoulder with a car pulled over ahead of it.
+const liveStop = (ago: number): string => {
+  liveDelay = `calc(${(-ago).toFixed(2)}s)`
+  anim('lvstop', '0%{opacity:0}3%{opacity:1}94%{opacity:1}100%{opacity:0}')
+  const pulled = '<rect x="684" y="560" width="18" height="30" fill="#c9ced8"/><rect x="687" y="564" width="12" height="6" fill="#9fc8e8"/>'
+  const police = '<rect x="684" y="604" width="18" height="30" fill="#1c2540"/><rect x="684" y="616" width="18" height="4" fill="#ffffff"/><rect class="lvred" x="686" y="600" width="6" height="5" fill="#ff2a2a"/><rect class="lvblue" x="694" y="600" width="6" height="5" fill="#2a7aff"/>'
+
+  return `<g class="lvstop">${pulled}${police}</g>`
+}
+
 const liveFor = (live: { kind: string; ago: number } | null | undefined): string => {
   if (live === null || live === undefined || live.ago < 0 || live.ago >= LIVE_LEN) {
     return ''
   }
+  // the flashing lights and hazards, shared by every event
+  rules += '.lvred{animation:lvon 1.2s steps(1) infinite}.lvblue{animation:lvon 1.2s steps(1) infinite reverse}.lvhaz{animation:lvon 1s steps(1) infinite}@keyframes lvon{0%{opacity:1}50%{opacity:0}100%{opacity:1}}\n'
+  if (live.kind === 'crash') {
+    return liveCrash(live.ago)
+  }
+  if (live.kind === 'chase') {
+    return liveChase(live.ago)
+  }
+  if (live.kind === 'breakdown') {
+    return liveBreakdown(live.ago)
+  }
+  if (live.kind === 'stop') {
+    return liveStop(live.ago)
+  }
 
-  return live.kind === 'crash' ? liveCrash(live.ago) : ''
+  return ''
 }
 
 const crashScene = (): string => {
@@ -1004,7 +1051,15 @@ const pagePanel = (sc: Screen): string => {
       acts += `<rect x="${8 + (w * at) / total}" y="32" width="2" height="7" fill="#e0a020"/>`
     }
     body += acts + `<rect x="${8 + (w * (into % total)) / total - 2}" y="30" width="4" height="30" fill="#ffffff"/>`
-    body += t('COMING UP', 2, DIM, 8, 72)
+    const NOW_LABEL: Record<string, string> = { crash: 'CAR CRASH', chase: 'POLICE CHASE', breakdown: 'BREAKDOWN', stop: 'TRAFFIC STOP' }
+    const started = all.filter(e => e[0] <= into && into - e[0] < 45).pop()
+    if (sc.live !== undefined && sc.live !== null && sc.live.ago >= 0 && sc.live.ago < LIVE_LEN) {
+      body += t(`NOW: ${NOW_LABEL[sc.live.kind] ?? 'EVENT'} ${Math.round(LIVE_LEN - sc.live.ago)}S`, 2, '#ff5a5a', 8, 72)
+    } else if (started !== undefined) {
+      body += t(`NOW: ${started[1]}`, 2, '#ff5a5a', 8, 72)
+    } else {
+      body += t('COMING UP', 2, DIM, 8, 72)
+    }
     upcoming.forEach(([at, label], i) => {
       const secs = Math.max(0, Math.round(at - into))
 

@@ -700,8 +700,8 @@ async function applyLook($: EngineInterface, variants: ThemeSetArgs[]) {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    for (const name of ['carcrash', 'crash']) {
-      void $.command.register({ name, description: 'Start a car crash on the highway right now (about 45 seconds)' }).catch(error => $.ui.log(String(error)))
+    for (const [name, description] of [['carcrash', 'Start a car crash on the highway right now (about 45 seconds)'], ['crash', 'Same as /carcrash'], ['chase', 'Start a police chase on the highway right now'], ['breakdown', 'Start a breakdown with a tow truck right now'], ['stop', 'Start a traffic stop on the shoulder right now']]) {
+      void $.command.register({ name, description }).catch(error => $.ui.log(String(error)))
     }
     await $.command.register({ name: 'look', description: `Switch look: ${Object.keys(LOOKS).join(', ')}` })
     await $.command.register({ name: 'weather', description: 'Chapel Hill time and weather for the highway; /weather rain forces it, /weather auto goes back to live' })
@@ -811,7 +811,7 @@ export const register: Register = on => {
     } else if (names[arg] !== undefined) {
       screen = names[arg] ?? 0
     } else {
-      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. (racing-themes 0.27.6.) Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify.` }
+      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. (racing-themes 0.27.7.) Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify.` }
     }
     await update($, sky, d => ({ ...d, screen }))
     if (screen === 9) {
@@ -864,18 +864,22 @@ export const register: Register = on => {
   })
 
   // The on-demand events: /carcrash starts one on the highway right away.
-  on('command.run', { command: 'carcrash' }, async $ => {
-    await update($, sky, s => ({ ...s, live: { kind: 'crash', start: Date.now() } }))
-    $.ui.invalidate('ui.render')
+  // Events started by command, right now: each lasts about 45 seconds on the highway.
+  const LIVE_EVENTS: Record<string, { kind: string; what: string }> = {
+    carcrash: { kind: 'crash', what: 'Car crash on the highway, lanes blocked' },
+    crash: { kind: 'crash', what: 'Car crash on the highway, lanes blocked' },
+    chase: { kind: 'chase', what: 'Police chase on the highway, a suspect running the left lane' },
+    breakdown: { kind: 'breakdown', what: 'Breakdown on the shoulder, a tow truck on the way' },
+    stop: { kind: 'stop', what: 'Traffic stop on the shoulder' },
+  }
+  for (const [name, ev] of Object.entries(LIVE_EVENTS)) {
+    on('command.run', { command: name }, async $ => {
+      await update($, sky, s => ({ ...s, live: { kind: ev.kind, start: Date.now() } }))
+      $.ui.invalidate('ui.render')
 
-    return { text: 'Car crash on the highway, lanes blocked for about 45 seconds.' }
-  })
-  on('command.run', { command: 'crash' }, async $ => {
-    await update($, sky, s => ({ ...s, live: { kind: 'crash', start: Date.now() } }))
-    $.ui.invalidate('ui.render')
-
-    return { text: 'Car crash on the highway, lanes blocked for about 45 seconds.' }
-  })
+      return { text: `${ev.what} for about 45 seconds.` }
+    })
+  }
 
   on('command.run', { command: 'countdown' }, async ($, e) => {
     const m = /^(\d{4}-\d{2}-\d{2})\s*(.*)$/.exec(e.args.trim())
