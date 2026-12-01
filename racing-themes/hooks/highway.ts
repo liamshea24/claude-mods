@@ -801,7 +801,7 @@ export type Screen = {
   git?: { branch: string; last: string; dirty: number; files?: string[] } | null
   count?: { label: string; days: number } | null
   mine?: { text: string; done: boolean }[]
-  spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string } | null
+  spot?: { state: string; title: string; artist: string; album: string; raw?: string; cover?: string[]; dur?: number; elapsed?: number; exact?: boolean } | null
   activity?: string[]
   into?: number
 }
@@ -994,12 +994,36 @@ const pagePanel = (sc: Screen): string => {
     } else if (sp.state === 'error') {
       body += t('CANT REACH SPOTIFY', 2, AMBER, 8, 26) + t('TRYING AGAIN SOON', 2, DIM, 8, 46)
     } else {
-      body += '<rect x="8" y="30" width="64" height="64" fill="#0b0f18"/><rect x="14" y="36" width="52" height="52" fill="#1b2230"/><rect x="22" y="44" width="36" height="36" fill="#0b0f18"/><rect x="30" y="52" width="20" height="20" fill="#1db954"/><rect x="37" y="59" width="6" height="6" fill="#0b0f18"/>'
-      body += lines(wrap(sp.title, 25).slice(0, 3), 84, 30, 18, BRIGHT) + t(sp.artist, 2, AMBER, 84, 90) + t(sp.album, 2, DIM, 84, 108)
-      if (sp.pct > 0) {
-        body += `<rect x="8" y="140" width="284" height="10" fill="#1d2738"/><rect x="8" y="140" width="${(284 * Math.min(100, sp.pct)) / 100}" height="10" fill="#1db954"/>`
+      const cover = sp.cover ?? []
+
+      if (cover.length === 144) {
+        for (let r = 0; r < 12; r++) {
+          let c = 0
+
+          while (c < 12) {
+            const col = cover[r * 12 + c] ?? '000000'
+            let k = c
+
+            while (k + 1 < 12 && cover[r * 12 + k + 1] === col) {
+              k += 1
+            }
+            body += `<rect x="${8 + c * 5.34}" y="${30 + r * 5.34}" width="${(k - c + 1) * 5.34 + 0.4}" height="5.74" fill="#${col}"/>`
+            c = k + 1
+          }
+        }
+      } else {
+        body += '<rect x="8" y="30" width="64" height="64" fill="#0b0f18"/><rect x="14" y="36" width="52" height="52" fill="#1b2230"/><rect x="22" y="44" width="36" height="36" fill="#0b0f18"/><rect x="30" y="52" width="20" height="20" fill="#1db954"/><rect x="37" y="59" width="6" height="6" fill="#0b0f18"/>'
       }
-      body += t(sp.state === 'paused' ? 'PAUSED ON SPOTIFY' : 'PLAYING ON SPOTIFY', 2, '#1db954', 8, 164)
+      body += lines(wrap(sp.title, 25).slice(0, 3), 84, 30, 18, BRIGHT) + t(sp.artist, 2, AMBER, 84, 90) + t(sp.album, 2, DIM, 84, 108)
+      const dur = sp.dur ?? 0
+      const el = Math.min(dur > 0 ? dur : 0, sp.elapsed ?? 0)
+      const mmss = (n: number): string => `${Math.floor(n / 60)}:${String(Math.round(n) % 60).padStart(2, '0')}`
+
+      if (dur > 0) {
+        body += `<rect x="8" y="140" width="284" height="10" fill="#1d2738"/><rect x="8" y="140" width="${(284 * el) / dur}" height="10" fill="#1db954"/>`
+        body += t(`${sp.exact === true ? '' : '~'}${mmss(el)}`, 2, '#c8ccd4', 8, 154) + t(mmss(dur), 2, '#c8ccd4', 292, 154, true)
+      }
+      body += t(sp.state === 'paused' ? 'PAUSED ON SPOTIFY' : 'PLAYING ON SPOTIFY', 2, '#1db954', 8, 176)
     }
   }
   const name = PAGE_NAMES[sc.page] ?? ''

@@ -220,7 +220,7 @@ const rephase = (svg: string, off: number): string => {
 // What the screen in the corner shows: -1 follows the news (chase and crash), -2 is off, 0 and up pin a page.
 const SCREEN_NAMES = ['CAMERA', 'GAUGES', 'LOCAL NEWS', 'WEATHER', 'TO-DO', 'GIT', 'COUNTDOWN', 'SCHEDULE', 'FOR YOU', 'SPOTIFY']
 
-const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[]; spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string } | null; activity?: string[] }, now: number) => {
+const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[]; spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string; cover?: string[]; dur?: number; since?: number; exact?: boolean } | null; activity?: string[] }, now: number) => {
   const page = s.screen ?? -1
   const base = { page }
 
@@ -247,7 +247,20 @@ const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: numb
     todos: (s.todos ?? []).slice(0, 7),
     git: s.git ?? null,
     count: { label: count.label, days },
-    spot: s.spot ?? null,
+    spot:
+      s.spot === null || s.spot === undefined
+        ? null
+        : {
+            state: s.spot.state,
+            title: s.spot.title,
+            artist: s.spot.artist,
+            album: s.spot.album,
+            raw: s.spot.raw,
+            cover: s.spot.cover,
+            dur: s.spot.dur,
+            elapsed: s.spot.since !== undefined && s.spot.since > 0 ? Math.max(0, Math.round((now - s.spot.since) / 10_000) * 10) : 0,
+            exact: s.spot.exact,
+          },
     activity: (s.activity ?? []).slice(-8),
     mine: (s.mine ?? []).slice(0, 7),
     into,
@@ -349,6 +362,40 @@ const getText = async ($: EngineInterface, url: string, headers: string[] = []):
 let spotId = ''
 let spotTitle = ''
 let spotArtist = ''
+let spotAlbum = ''
+let spotCover: string[] = []
+let spotDur = 0
+let spotSince = 0
+let spotExact = false
+
+// The album cover as a 12 x 12 grid of colours (each channel rounded to 16 levels so neighbours merge); [] when it cannot be made.
+async function fetchCover($: EngineInterface, url: string): Promise<string[]> {
+  try {
+    const dl = await $.process.run(['curl', '-s', '-L', '-m', '20', '-o', '/tmp/claude-mods-cover.jpg', url])
+
+    if (dl.exitCode !== 0) {
+      return []
+    }
+    const py = await $.process.run(['python3', '-W', 'ignore', '-c', "from PIL import Image\nim = Image.open('/tmp/claude-mods-cover.jpg').convert('RGB').resize((12, 12), Image.BILINEAR)\nprint(','.join('%02x%02x%02x' % p for p in im.getdata()))"])
+
+    if (py.exitCode !== 0) {
+      return []
+    }
+    const cells = py.stdout.trim().split(',')
+
+    if (cells.length !== 144) {
+      return []
+    }
+
+    return cells.map(c => {
+      const ch = (i: number): string => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) / 16) * 16).toString(16).padStart(2, '0')
+
+      return `${ch(0)}${ch(2)}${ch(4)}`
+    })
+  } catch {
+    return []
+  }
+}
 
 // What Spotify says is playing, through the connector; the answer's shape is read loosely.
 async function refreshSpotify($: EngineInterface) {
@@ -445,10 +492,18 @@ async function refreshSpotify($: EngineInterface) {
                 const page = await getText($, `https://open.spotify.com/${kind}/${id}`, ['Accept-Language: en-US'])
                 const head = /<title>([^<]*)<\/title>/.exec(page.text)?.[1] ?? ''
                 const m = /^(.*?) - (?:Song|song|Single|Podcast|Episode)[^|]*? by (.*?) \| Spotify/.exec(head) ?? /^(.*?) \| Spotify/.exec(head)
+                const desc = (/property="og:description" content="([^"]*)"/.exec(page.text)?.[1] ?? '').split(' \u00b7 ')
+                const img = /property="og:image" content="([^"]*)"/.exec(page.text)?.[1] ?? ''
+                const dur = Number(/name="music:duration" content="(\d+)"/.exec(page.text)?.[1] ?? 0)
 
                 spotId = id
                 spotTitle = clean(m?.[1] ?? '').slice(0, 60)
-                spotArtist = clean(m?.[2] ?? '').slice(0, 50)
+                spotArtist = clean(m?.[2] ?? desc[0] ?? '').slice(0, 50)
+                spotAlbum = kind === 'track' ? clean(desc[1] ?? '').slice(0, 50) : ''
+                spotDur = Number.isFinite(dur) ? dur : 0
+                spotExact = spotSince > 0
+                spotSince = Date.now()
+                spotCover = img !== '' ? await fetchCover($, img) : []
               } catch {
                 spotId = ''
               }
@@ -456,7 +511,7 @@ async function refreshSpotify($: EngineInterface) {
             state = 'playing'
             title = spotTitle !== '' ? spotTitle : 'A SONG IS PLAYING'
             artist = spotArtist
-            album = ''
+            album = spotAlbum
             pct = 0
           } else {
           // Not JSON: read lines like "Track: ..." and "Artist: ...".
@@ -476,7 +531,7 @@ async function refreshSpotify($: EngineInterface) {
   } catch (error) {
     state = /sign in|auth/i.test(String(error)) ? 'auth' : 'error'
   }
-  await update($, sky, s => ({ ...s, spot: { state, title, artist, album, pct, raw } }))
+  await update($, sky, s => ({ ...s, spot: { state, title, artist, album, pct, raw, cover: state === 'playing' ? spotCover : [], dur: spotDur, since: spotSince, exact: spotExact } }))
 }
 
 // The newest local headline, from a news feed.

@@ -15,7 +15,7 @@ export type Sky = {
   source?: string
   todos?: { text: string; done: boolean }[]
   git?: { branch: string; last: string; dirty: number; files?: string[] } | null
-  spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string } | null
+  spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string; cover?: string[]; dur?: number; since?: number; exact?: boolean } | null
   activity?: string[]
   count?: { label: string; date: string } | null
   mine?: { text: string; done: boolean }[]
