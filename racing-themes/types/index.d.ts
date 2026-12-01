@@ -13,6 +13,7 @@ export type Sky = {
   rain?: number[]
   headline?: string
   heads?: string[]
+  live?: { kind: string; start: number } | null
   source?: string
   todos?: { text: string; done: boolean }[]
   git?: { branch: string; last: string; dirty: number; files?: string[] } | null

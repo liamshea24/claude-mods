@@ -162,7 +162,7 @@ const LOOKS: Record<string, ThemeSetArgs> = {
   },
 }
 
-const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false, pin: -1, screen: -1, rain: [], headline: '', source: '', heads: [], todos: [], git: null, count: null, mine: [], spot: null, activity: [] })
+const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false, pin: -1, screen: -1, rain: [], headline: '', source: '', heads: [], live: null, todos: [], git: null, count: null, mine: [], spot: null, activity: [] })
 
 // What the person forced with /time and /weather; otherwise the real Chapel Hill sky.
 let forcedPhase: Phase | undefined
@@ -223,9 +223,10 @@ const rephase = (svg: string, off: number): string => {
 }
 
 // What the screen in the corner shows: -1 follows the news (chase and crash), -2 is off, 0 and up pin a page.
+const LIVE_MS = 45_000
 const SCREEN_NAMES = ['CAMERA', 'GAUGES', 'LOCAL NEWS', 'WEATHER', 'TO-DO', 'GIT', 'COUNTDOWN', 'SCHEDULE', 'FOR YOU', 'SPOTIFY']
 
-const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; heads?: string[]; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[]; spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string; cover?: string[]; dur?: number; since?: number; exact?: boolean } | null; activity?: string[] }, now: number) => {
+const screenFor = (s: { live?: { kind: string; start: number } | null; screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; heads?: string[]; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[]; spot?: { state: string; title: string; artist: string; album: string; pct: number; raw?: string; cover?: string[]; dur?: number; since?: number; exact?: boolean } | null; activity?: string[] }, now: number) => {
   const page = s.screen ?? -1
   const base = { page }
 
@@ -239,8 +240,11 @@ const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: numb
   const count = s.count ?? { label: 'CHRISTMAS', date: `${xmas}-12-25` }
   const days = Math.ceil((Date.parse(`${count.date}T00:00:00-05:00`) - zone) / 86_400_000)
 
+  const live = s.live !== undefined && s.live !== null && now - s.live.start < LIVE_MS ? { kind: s.live.kind, ago: (now - s.live.start) / 1000 } : null
+
   return {
     page,
+    live,
     ctx: Math.round(s.ctx ?? 0),
     usd: Math.round((s.usd ?? 0) * 100) / 100,
     five: Math.round(s.five ?? 0),
@@ -696,6 +700,9 @@ async function applyLook($: EngineInterface, variants: ThemeSetArgs[]) {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    for (const name of ['carcrash', 'crash']) {
+      void $.command.register({ name, description: 'Start a car crash on the highway right now (about 45 seconds)' }).catch(error => $.ui.log(String(error)))
+    }
     await $.command.register({ name: 'look', description: `Switch look: ${Object.keys(LOOKS).join(', ')}` })
     await $.command.register({ name: 'weather', description: 'Chapel Hill time and weather for the highway; /weather rain forces it, /weather auto goes back to live' })
     await $.command.register({ name: 'screen', description: 'The screen in the corner: /screen next, /screen prev, /screen auto (news only), /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify', immediate: true })
@@ -804,7 +811,7 @@ export const register: Register = on => {
     } else if (names[arg] !== undefined) {
       screen = names[arg] ?? 0
     } else {
-      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. (racing-themes 0.27.4.) Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify.` }
+      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. (racing-themes 0.27.6.) Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify.` }
     }
     await update($, sky, d => ({ ...d, screen }))
     if (screen === 9) {
@@ -854,6 +861,20 @@ export const register: Register = on => {
     await refreshMine($)
 
     return { text: `Task ${n} updated.` }
+  })
+
+  // The on-demand events: /carcrash starts one on the highway right away.
+  on('command.run', { command: 'carcrash' }, async $ => {
+    await update($, sky, s => ({ ...s, live: { kind: 'crash', start: Date.now() } }))
+    $.ui.invalidate('ui.render')
+
+    return { text: 'Car crash on the highway, lanes blocked for about 45 seconds.' }
+  })
+  on('command.run', { command: 'crash' }, async $ => {
+    await update($, sky, s => ({ ...s, live: { kind: 'crash', start: Date.now() } }))
+    $.ui.invalidate('ui.render')
+
+    return { text: 'Car crash on the highway, lanes blocked for about 45 seconds.' }
   })
 
   on('command.run', { command: 'countdown' }, async ($, e) => {
