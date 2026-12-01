@@ -795,10 +795,11 @@ const dupMarkup = (f: () => string): string => {
   return out
 }
 
-const newsPanel = (): string => {
-  const n = DATA.news
+const newsPanel = (mode: number): string => {
+  // mode 0: only during a chase or a crash; 1: always (the camera watches the middle of the road between events); 2: off
+  const n = mode === 2 ? null : DATA.news ?? (mode === 1 ? { t0: 0, t1: DATA.P, kind: 'all', cam: [[0, 845, 640, 0, 1], [DATA.P, 845, 640, 0, 1]] } : null)
 
-  if (n === undefined || n === null) {
+  if (n === null) {
     return ''
   }
   const W = 300
@@ -812,16 +813,18 @@ const newsPanel = (): string => {
   // then squashed up and down (a tilted view), and the target sits in the middle of the picture.
   const pos = (k: number): string => `translate(${W / 2}px,${H * 0.56}px) scale(1,0.62) rotate(${at(k, 3)}deg) scale(${at(k, 4) || 1}) translate(${-at(k, 1)}px,${-at(k, 2)}px)`
   const frames = n.cam.map((_, k) => `${pct(at(k, 0))}%{transform:${pos(k)}}`).join('')
-  const inner = dupMarkup(() => (n.kind === 'crash' ? scenarios(false, id => id.startsWith('s8')) + crashScene() : scenarios(false, id => id.startsWith('ch'))))
+  const inner = dupMarkup(() => (n.kind === 'crash' ? scenarios(false, id => id.startsWith('s8')) + crashScene() : n.kind === 'all' ? scenarios(false) : scenarios(false, id => id.startsWith('ch'))))
   const lane = (x: number): string => `<path d="M${x} -4000V5000" stroke="#d6d6dc" stroke-width="2" stroke-dasharray="14 18"/>`
   const tag = text('NEWS 6', 3, '#ffffff')
   const live = text('LIVE', 3, '#ffffff')
 
-  vis('newsvis', [[n.t0, n.t1]], true, 0.6)
+  if (mode !== 1) {
+    vis('newsvis', [[n.t0, n.t1]], true, 0.6)
+  }
   rules += `.ncam{animation:ncam ${CYCLE}s linear infinite}\n@keyframes ncam{0%{transform:${pos(0)}}${frames}100%{transform:${pos(n.cam.length - 1)}}}\n`
 
   return (
-    `<g class="newsvis" opacity="0"><rect x="${PX - 3}" y="${PY - 3}" width="${PW + 6}" height="${PH + 6}" fill="#0b0b10"/>` +
+    `<g${mode === 1 ? '' : ' class="newsvis" opacity="0"'}><rect x="${PX - 3}" y="${PY - 3}" width="${PW + 6}" height="${PH + 6}" fill="#0b0b10"/>` +
     `<svg x="${PX}" y="${PY}" width="${PW}" height="${PH}" viewBox="0 0 ${W} ${H}" overflow="hidden"><rect width="${W}" height="${H}" fill="#4f6b3a"/>` +
     `<g class="ncam"><rect x="560" y="-4000" width="560" height="9000" fill="#4f6b3a"/><rect x="680" y="-4000" width="330" height="9000" fill="#3b3b44"/>` +
     '<rect x="680" y="-4000" width="3" height="9000" fill="#e8e8ee"/><rect x="1007" y="-4000" width="3" height="9000" fill="#e8e8ee"/>' +
@@ -834,7 +837,7 @@ const newsPanel = (): string => {
   )
 }
 
-export const buildHighway = (phase: Phase = 'day', wx: Weather = 'clear', pages: string[][] = [], season: Season = 'summer', variant = 0, tw: { color: string; opacity: number } | null = null): string => {
+export const buildHighway = (phase: Phase = 'day', wx: Weather = 'clear', pages: string[][] = [], season: Season = 'summer', variant = 0, tw: { color: string; opacity: number } | null = null, newsMode = 0): string => {
   rules = ''
   visCache.clear()
   DATA = DATAS[variant % DATAS.length] ?? DATA
@@ -846,7 +849,7 @@ export const buildHighway = (phase: Phase = 'day', wx: Weather = 'clear', pages:
     rules += '.bolt{fill:#dce6ff;opacity:0;animation:boltf 53s linear infinite}\n@keyframes boltf{0%,5%{opacity:0}5.1%{opacity:.2}5.5%{opacity:.04}5.9%{opacity:.14}6.5%{opacity:0}33%{opacity:0}33.1%{opacity:.18}33.6%{opacity:.03}34%{opacity:.12}34.6%{opacity:0}71%{opacity:0}71.1%{opacity:.2}71.6%{opacity:.04}72%{opacity:.13}72.6%{opacity:0}100%{opacity:0}}\n'
   }
   const sign = gantry(pages)
-  const news = newsPanel()
+  const news = newsPanel(newsMode)
   const twl = tw === null ? '' : `<rect x="-6000" y="-6000" width="9000" height="14000" fill="${tw.color}" fill-opacity="${tw.opacity}"/>`
   const cars = traffic()
   const land = patchwork()

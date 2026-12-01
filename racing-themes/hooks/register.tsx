@@ -162,7 +162,7 @@ const LOOKS: Record<string, ThemeSetArgs> = {
   },
 }
 
-const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false })
+const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false, pin: -1, news: 0 })
 
 // What the person forced with /time and /weather; otherwise the real Chapel Hill sky.
 let forcedPhase: Phase | undefined
@@ -174,7 +174,7 @@ const WX_WORD: Record<Weather, string> = { clear: 'CLEAR', cloudy: 'CLOUDY', fog
 
 // The message sign's pages (up to three lines each). The time is rounded to 5 minutes so the sign
 // repaints (and restarts its cycle) rarely, and the chat stats page waits until there are numbers.
-const pagesFor = (s: { wx: Weather; tempF: number | null; ctx?: number; usd?: number; five?: number; msg?: string; busy?: boolean }, now: number): string[][] => {
+const pagesFor = (s: { wx: Weather; tempF: number | null; ctx?: number; usd?: number; five?: number; msg?: string; busy?: boolean; pin?: number }, now: number): string[][] => {
   const stamp = now - (now % 300_000)
   const pages: string[][] = [
     ['CHAPEL HILL', s.tempF === null ? WX_WORD[s.wx] : `${Math.round(s.tempF)}F ${WX_WORD[s.wx]}`],
@@ -188,6 +188,12 @@ const pagesFor = (s: { wx: Weather; tempF: number | null; ctx?: number; usd?: nu
   pages.push(['CLAUDE', s.busy === true ? 'WORKING' : 'READY'])
   if ((s.msg ?? '') !== '') {
     pages.unshift(s.msg!.toUpperCase().split('|').slice(0, 3).map(l => l.trim().slice(0, 14)))
+  }
+  // Pinned with the Sign pane or /page: just that page, held still.
+  if ((s.pin ?? -1) >= 0) {
+    const one = pages[(s.pin ?? 0) % pages.length]
+
+    return one === undefined ? pages : [one]
   }
 
   return pages
@@ -211,12 +217,12 @@ const rephase = (svg: string, off: number): string => {
     .replace(/\{([^{}]*animation:[^{}]*)\}/g, (all, body: string) => (body.includes('animation-delay') ? all : `{${body};animation-delay:-${o}s}`))
 }
 
-const sceneFor = (phase: Phase, wx: Weather, pages: string[][], season: ReturnType<typeof seasonAt>, off: number, tw: { color: string; opacity: number } | null): string => {
-  const key = `${phase}/${wx}/${JSON.stringify(pages)}/${season}/${variant}/${JSON.stringify(tw)}`
+const sceneFor = (phase: Phase, wx: Weather, pages: string[][], season: ReturnType<typeof seasonAt>, off: number, tw: { color: string; opacity: number } | null, news: number): string => {
+  const key = `${phase}/${wx}/${JSON.stringify(pages)}/${season}/${variant}/${JSON.stringify(tw)}/${news}`
   let base = SCENES.get(key)
 
   if (base === undefined) {
-    base = buildHighway(phase, wx, pages, season, variant, tw)
+    base = buildHighway(phase, wx, pages, season, variant, tw, news)
     SCENES.clear()
     SCENES.set(key, base)
   }
@@ -226,7 +232,7 @@ const sceneFor = (phase: Phase, wx: Weather, pages: string[][], season: ReturnTy
   // The picture has a hard size limit; if the sign's lettering would push it over, draw fewer pages.
   while (out.length > 130_900 && shown.length > 0) {
     shown = shown.slice(0, -1)
-    out = rephase(buildHighway(phase, wx, shown, season, variant, tw), off)
+    out = rephase(buildHighway(phase, wx, shown, season, variant, tw, news), off)
   }
 
   return out
@@ -297,6 +303,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'look', description: `Switch look: ${Object.keys(LOOKS).join(', ')}` })
     await $.command.register({ name: 'weather', description: 'Chapel Hill time and weather for the highway; /weather rain forces it, /weather auto goes back to live' })
+    await $.command.register({ name: 'pages', description: 'Open the Sign pane: click through the sign pages and turn the news view on or off' })
+    await $.command.register({ name: 'page', description: 'Sign page: /page next, /page prev, /page auto, or /page 1 to 5' })
     await $.command.register({ name: 'sign', description: 'Put your own words on the highway sign: /sign GOOD LUCK | SHIP IT (use | for new lines, /sign off clears it)' })
     await $.command.register({ name: 'time', description: 'Force the highway to day, dusk or night; /time auto goes back to the real Chapel Hill time' })
     // Apply the look first, so a slow weather request can never hold it up.
@@ -351,6 +359,68 @@ export const register: Register = on => {
     $.ui.invalidate('ui.render')
 
     return next(e)
+  })
+
+  on('command.run', { command: 'pages' }, async $ => {
+    await $.ui.open({ id: 'sign', title: 'Sign' })
+
+    return { text: 'Sign pane opened.' }
+  })
+
+  on('command.run', { command: 'page' }, async ($, e) => {
+    const arg = e.args.trim().toLowerCase()
+    const cur = await read($, sky)
+    const count = pagesFor({ ...cur, pin: -1 }, Date.now()).length
+    const now = cur.pin ?? -1
+    let pin = now
+
+    if (arg === 'auto' || arg === 'off') {
+      pin = -1
+    } else if (arg === 'next') {
+      pin = (now < 0 ? 0 : now + 1) % count
+    } else if (arg === 'prev') {
+      pin = (now < 0 ? count - 1 : now - 1 + count) % count
+    } else if (/^[1-9]$/.test(arg)) {
+      pin = (Number(arg) - 1) % count
+    } else {
+      return { text: now < 0 ? 'The sign is cycling by itself. Try /page next, /page prev or /page 1 to 5. /page auto goes back.' : `The sign is held on page ${now + 1} of ${count}. /page auto lets it cycle again.` }
+    }
+    await update($, sky, st => ({ ...st, pin }))
+    $.ui.invalidate('ui.render')
+
+    return { text: pin < 0 ? 'Sign cycling by itself again.' : `Sign held on page ${pin + 1} of ${count}.` }
+  })
+
+  // The Sign pane: Prev and Next to step through the pages, Auto to let them cycle, and a switch for the news view.
+  on('ui.render', { component: 'Pane', requestId: 'sign' }, async ($, e) => {
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const st = await read($, sky)
+    const pages = pagesFor({ ...st, pin: -1 }, Date.now())
+    const count = pages.length
+    const pin = st.pin ?? -1
+    const mode = st.news ?? 0
+    const setPin = async (next: number) => {
+      await update($, sky, d => ({ ...d, pin: next }))
+      $.ui.invalidate('ui.render')
+    }
+
+    return (
+      <Box flexDirection="column" gap={1}>
+        <Text weight="medium">{pin < 0 ? 'Sign: cycling by itself' : `Sign: page ${pin + 1} of ${count}`}</Text>
+        {pin >= 0 && <Text>{(pages[pin % count] ?? []).join(' / ')}</Text>}
+        <Box gap={1} alignItems="center">
+          <Button key="prev" label="Prev" onPress={() => setPin(pin < 0 ? count - 1 : (pin - 1 + count) % count)} />
+          <Button key="next" label="Next" onPress={() => setPin(pin < 0 ? 0 : (pin + 1) % count)} />
+          <Button key="auto" label="Auto" onPress={() => setPin(-1)} />
+        </Box>
+        <Text weight="medium">News view: {mode === 1 ? 'always on' : mode === 2 ? 'off' : 'only for chases and crashes'}</Text>
+        <Box gap={1} alignItems="center">
+          <Button key="news-auto" label="Auto" onPress={async () => { await update($, sky, d => ({ ...d, news: 0 })); $.ui.invalidate('ui.render') }} />
+          <Button key="news-on" label="Always on" onPress={async () => { await update($, sky, d => ({ ...d, news: 1 })); $.ui.invalidate('ui.render') }} />
+          <Button key="news-off" label="Off" onPress={async () => { await update($, sky, d => ({ ...d, news: 2 })); $.ui.invalidate('ui.render') }} />
+        </Box>
+      </Box>
+    )
   })
 
   on('command.run', { command: 'sign' }, async ($, e) => {
@@ -470,7 +540,7 @@ export const register: Register = on => {
     const { Svg } = $.ui.resolve(e)
     const s = await read($, sky)
 
-    return <Svg source={sceneFor(s.phase, s.wx, pagesFor(s, Date.now()), seasonAt(Date.now()), ((Date.now() - variantStart) / 1000) % actLen(), forcedPhase === undefined ? twilightAt(Date.now()) : null)} alt={`A top-down highway at ${s.phase}, ${s.wx}, with police chasing sports cars through traffic`} isInteractive />
+    return <Svg source={sceneFor(s.phase, s.wx, pagesFor(s, Date.now()), seasonAt(Date.now()), ((Date.now() - variantStart) / 1000) % actLen(), forcedPhase === undefined ? twilightAt(Date.now()) : null, s.news ?? 0)} alt={`A top-down highway at ${s.phase}, ${s.wx}, with police chasing sports cars through traffic`} isInteractive />
   })
 
   // The working line: a wheel doing a burnout, with a driving word for what the turn is doing.

@@ -8,6 +8,8 @@ export type Sky = {
   five?: number
   msg?: string
   busy?: boolean
+  pin?: number
+  news?: number
 }
 
 declare module 'claude-code' {
