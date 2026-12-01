@@ -492,12 +492,49 @@ async function refreshSpotify($: EngineInterface) {
             return null
           }
           const nameOf = (v: unknown): string => (typeof v === 'string' ? v : isObj(v) && typeof v.name === 'string' ? v.name : '')
-          const track = find(data, 0)
           const root = isObj(data) ? data : {}
+          const ent = isObj(root.currently_playing_entity) ? root.currently_playing_entity : null
+          const track = find(data, 0)
+
+          if (ent !== null && typeof ent.name === 'string' && ent.name !== '') {
+            // The connector's own shape: name, creators, parent (the album) and playback.duration_ms.
+            const uri = /spotify:(track|episode):([A-Za-z0-9]{10,})/.exec(String(ent.uri ?? ''))
+            const id = uri?.[2] ?? ''
+            const durMs = Number(isObj(ent.playback) ? ent.playback.duration_ms : 0)
+
+            if (id !== '' && id !== spotId) {
+              spotId = id
+              spotSince = Date.now()
+              spotExact = false
+              spotCover = []
+              try {
+                const page = await getText($, `https://open.spotify.com/${uri?.[1] ?? 'track'}/${id}`, ['Accept-Language: en-US'])
+                const img = /property="og:image" content="([^"]*)"/.exec(page.text)?.[1] ?? ''
+
+                spotCover = img !== '' ? await fetchCover($, img) : []
+              } catch {
+                spotCover = []
+              }
+            }
+            spotTitle = clean(ent.name).slice(0, 60)
+            spotArtist = clean(Array.isArray(ent.creators) ? ent.creators.map(nameOf).filter(n => n !== '').join(' AND ') : '').slice(0, 50)
+            spotAlbum = clean(nameOf(ent.parent)).slice(0, 50)
+            spotDur = Number.isFinite(durMs) && durMs > 0 ? Math.round(durMs / 1000) : 0
+            state = 'playing'
+            title = spotTitle
+            artist = spotArtist
+            album = spotAlbum
+            pct = 0
+          } else if (track === null && /spotify:(track|episode):/.test(text) === false) {
+            state = 'none'
+            raw = clean(text).slice(0, 90)
+          }
 
           const code = /spotify:(track|episode):([A-Za-z0-9]{10,})/.exec(text)
 
-          if (track === null && code !== null) {
+          if (ent !== null && typeof ent.name === 'string' && ent.name !== '') {
+            // already read above
+          } else if (track === null && code !== null) {
             // The connector names the track by its code only: look it up on the track's page.
             await spotLookup($, code[1] ?? 'track', code[2] ?? '')
             state = 'playing'
