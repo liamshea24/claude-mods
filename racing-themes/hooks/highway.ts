@@ -996,7 +996,9 @@ const pagePanel = (sc: Screen): string => {
     } else {
       body += '<rect x="8" y="30" width="64" height="64" fill="#0b0f18"/><rect x="14" y="36" width="52" height="52" fill="#1b2230"/><rect x="22" y="44" width="36" height="36" fill="#0b0f18"/><rect x="30" y="52" width="20" height="20" fill="#1db954"/><rect x="37" y="59" width="6" height="6" fill="#0b0f18"/>'
       body += lines(wrap(sp.title, 25).slice(0, 3), 84, 30, 18, BRIGHT) + t(sp.artist, 2, AMBER, 84, 90) + t(sp.album, 2, DIM, 84, 108)
-      body += `<rect x="8" y="140" width="284" height="10" fill="#1d2738"/><rect x="8" y="140" width="${(284 * Math.min(100, sp.pct)) / 100}" height="10" fill="#1db954"/>`
+      if (sp.pct > 0) {
+        body += `<rect x="8" y="140" width="284" height="10" fill="#1d2738"/><rect x="8" y="140" width="${(284 * Math.min(100, sp.pct)) / 100}" height="10" fill="#1db954"/>`
+      }
       body += t(sp.state === 'paused' ? 'PAUSED ON SPOTIFY' : 'PLAYING ON SPOTIFY', 2, '#1db954', 8, 164)
     }
   }

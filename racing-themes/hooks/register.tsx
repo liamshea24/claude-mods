@@ -345,6 +345,11 @@ const getText = async ($: EngineInterface, url: string, headers: string[] = []):
   return { ok: res.ok, status: res.status, text: res.text }
 }
 
+// The connector names the playing track by its Spotify code only; the track's own page has the title and artist.
+let spotId = ''
+let spotTitle = ''
+let spotArtist = ''
+
 // What Spotify says is playing, through the connector; the answer's shape is read loosely.
 async function refreshSpotify($: EngineInterface) {
   let state = 'none'
@@ -428,6 +433,32 @@ async function refreshSpotify($: EngineInterface) {
             pct = dur > 0 ? Math.round((prog / dur) * 100) : 0
           }
         } catch {
+          const uri = /spotify:(track|episode):([A-Za-z0-9]{10,})/.exec(text)
+
+          if (uri !== null) {
+            // "Currently playing entity: URI: spotify:track:... Entity type: music": look the track up on its page.
+            const kind = uri[1] ?? 'track'
+            const id = uri[2] ?? ''
+
+            if (id !== spotId) {
+              try {
+                const page = await getText($, `https://open.spotify.com/${kind}/${id}`, ['Accept-Language: en-US'])
+                const head = /<title>([^<]*)<\/title>/.exec(page.text)?.[1] ?? ''
+                const m = /^(.*?) - (?:Song|song|Single|Podcast|Episode)[^|]*? by (.*?) \| Spotify/.exec(head) ?? /^(.*?) \| Spotify/.exec(head)
+
+                spotId = id
+                spotTitle = clean(m?.[1] ?? '').slice(0, 60)
+                spotArtist = clean(m?.[2] ?? '').slice(0, 50)
+              } catch {
+                spotId = ''
+              }
+            }
+            state = 'playing'
+            title = spotTitle !== '' ? spotTitle : 'A SONG IS PLAYING'
+            artist = spotArtist
+            album = ''
+            pct = 0
+          } else {
           // Not JSON: read lines like "Track: ..." and "Artist: ...".
           const line = (re: RegExp): string => clean(re.exec(text)?.[1] ?? '').slice(0, 60)
 
@@ -437,6 +468,7 @@ async function refreshSpotify($: EngineInterface) {
           state = /no active|nothing is playing|not playing/i.test(text) || title === '' ? 'none' : /paused/i.test(text) ? 'paused' : 'playing'
           if (state === 'none') {
             raw = clean(text).slice(0, 90)
+          }
           }
         }
       }
