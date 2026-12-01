@@ -162,7 +162,7 @@ const LOOKS: Record<string, ThemeSetArgs> = {
   },
 }
 
-const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false, pin: -1, screen: -1, rain: [], headline: '', source: '', todos: [], git: null, count: null, mine: [] })
+const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false, pin: -1, screen: -1, rain: [], headline: '', source: '', todos: [], git: null, count: null, mine: [], spot: null, activity: [] })
 
 // What the person forced with /time and /weather; otherwise the real Chapel Hill sky.
 let forcedPhase: Phase | undefined
@@ -218,9 +218,9 @@ const rephase = (svg: string, off: number): string => {
 }
 
 // What the screen in the corner shows: -1 follows the news (chase and crash), -2 is off, 0 and up pin a page.
-const SCREEN_NAMES = ['CAMERA', 'GAUGES', 'LOCAL NEWS', 'WEATHER', 'TO-DO', 'GIT', 'COUNTDOWN', 'SCHEDULE', 'FOR YOU']
+const SCREEN_NAMES = ['CAMERA', 'GAUGES', 'LOCAL NEWS', 'WEATHER', 'TO-DO', 'GIT', 'COUNTDOWN', 'SCHEDULE', 'FOR YOU', 'SPOTIFY']
 
-const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[] }, now: number) => {
+const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[]; spot?: { state: string; title: string; artist: string; album: string; pct: number } | null; activity?: string[] }, now: number) => {
   const page = s.screen ?? -1
   const base = { page }
 
@@ -229,7 +229,10 @@ const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: numb
   }
   const zone = new Date(now).getTime()
   const into = variantStart > 0 ? Math.round((((now - variantStart) / 1000) + ACT_LEN.slice(0, variant).reduce((a, b) => a + b, 0)) / 10) * 10 : 0
-  const days = s.count === null || s.count === undefined ? null : Math.ceil((Date.parse(`${s.count.date}T00:00:00-05:00`) - zone) / 86_400_000)
+  const year = new Date(now).getFullYear()
+  const xmas = Date.parse(`${year}-12-25T00:00:00-05:00`) + 86_400_000 > now ? year : year + 1
+  const count = s.count ?? { label: 'CHRISTMAS', date: `${xmas}-12-25` }
+  const days = Math.ceil((Date.parse(`${count.date}T00:00:00-05:00`) - zone) / 86_400_000)
 
   return {
     page,
@@ -243,7 +246,9 @@ const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: numb
     source: s.source ?? '',
     todos: (s.todos ?? []).slice(0, 7),
     git: s.git ?? null,
-    count: s.count === null || s.count === undefined ? null : { label: s.count.label, days: days ?? 0 },
+    count: { label: count.label, days },
+    spot: s.spot ?? null,
+    activity: (s.activity ?? []).slice(-8),
     mine: (s.mine ?? []).slice(0, 7),
     into,
   }
@@ -273,7 +278,7 @@ const sceneFor = (phase: Phase, wx: Weather, pages: string[][], season: ReturnTy
 const sky_schedule = ($: EngineInterface): void => {
   read($, sky)
     .then(st => {
-      if ((st.screen ?? -1) === 7) {
+      if ((st.screen ?? -1) === 7 || (st.screen ?? -1) === 9) {
         $.ui.invalidate('ui.render')
       }
     })
@@ -322,9 +327,84 @@ async function refreshMine($: EngineInterface) {
   $.ui.invalidate('ui.render')
 }
 
+// A web page's text. The mod host's own lookups do not resolve names here, but curl follows the session's proxy.
+const getText = async ($: EngineInterface, url: string, headers: string[] = []): Promise<{ ok: boolean; status: number; text: string }> => {
+  try {
+    const r = await $.process.run(['curl', '-sS', '-L', '-m', '20', '-A', 'claude-mods-highway', '-w', '\n__STATUS__%{http_code}', ...headers.flatMap(h => ['-H', h]), url])
+    const at = r.stdout.lastIndexOf('\n__STATUS__')
+    const status = at >= 0 ? Number(r.stdout.slice(at + 11)) : 0
+
+    if (r.exitCode === 0 && status >= 200 && status < 300) {
+      return { ok: true, status, text: r.stdout.slice(0, at) }
+    }
+  } catch {
+    /* fall back to the engine's own request */
+  }
+  const res = await $.http.fetch(url, { headers: Object.fromEntries(headers.map(h => h.split(': ', 2) as [string, string])) })
+
+  return { ok: res.ok, status: res.status, text: res.text }
+}
+
+// What Spotify says is playing, through the connector; the answer's shape is read loosely.
+async function refreshSpotify($: EngineInterface) {
+  let state = 'none'
+  let title = ''
+  let artist = ''
+  let album = ''
+  let pct = 0
+
+  try {
+    let result: { content?: { type?: string; text?: string }[]; isError?: boolean } | undefined
+    let last = ''
+
+    for (const server of ['claude.ai Spotify', 'Spotify', 'claude_ai_Spotify']) {
+      try {
+        result = (await $.mcp.call(server, 'get_currently_playing')) as typeof result
+        break
+      } catch (error) {
+        last = String(error)
+      }
+    }
+    if (result === undefined) {
+      state = /sign in|auth|login/i.test(last) ? 'auth' : 'error'
+    } else {
+      const text = (result.content ?? []).map(c => c.text ?? '').join('\n')
+
+      if (/sign in|re-?authenticate|authorize/i.test(text) && result.isError === true) {
+        state = 'auth'
+      } else {
+        try {
+          const data = JSON.parse(text) as { is_playing?: boolean; progress_ms?: number; item?: { name?: string; duration_ms?: number; artists?: { name?: string }[]; album?: { name?: string }; show?: { name?: string } } | null }
+
+          if (data.item === null || data.item === undefined) {
+            state = 'none'
+          } else {
+            state = data.is_playing === false ? 'paused' : 'playing'
+            title = clean(data.item.name ?? '').slice(0, 60)
+            artist = clean((data.item.artists ?? []).map(a => a.name ?? '').join(' AND ') || data.item.show?.name || '').slice(0, 50)
+            album = clean(data.item.album?.name ?? '').slice(0, 50)
+            pct = data.item.duration_ms !== undefined && data.item.duration_ms > 0 ? Math.round(((data.progress_ms ?? 0) / data.item.duration_ms) * 100) : 0
+          }
+        } catch {
+          // Not JSON: read lines like "Track: ..." and "Artist: ...".
+          const line = (re: RegExp): string => clean(re.exec(text)?.[1] ?? '').slice(0, 60)
+
+          title = line(/(?:track|song|title|name)\W+([^\n]+)/i) || clean(text.split('\n')[0] ?? '').slice(0, 60)
+          artist = line(/artists?\W+([^\n]+)/i)
+          album = line(/album\W+([^\n]+)/i)
+          state = /no active|nothing is playing|not playing/i.test(text) || title === '' ? 'none' : /paused/i.test(text) ? 'paused' : 'playing'
+        }
+      }
+    }
+  } catch (error) {
+    state = /sign in|auth/i.test(String(error)) ? 'auth' : 'error'
+  }
+  await update($, sky, s => ({ ...s, spot: { state, title, artist, album, pct } }))
+}
+
 // The newest local headline, from a news feed.
 async function refreshNews($: EngineInterface) {
-  const res = await $.http.fetch(NEWS_URL, { headers: { 'User-Agent': 'claude-mods-highway' } })
+  const res = await getText($, NEWS_URL)
 
   if (!res.ok) {
     throw new Error(`news HTTP ${res.status}`)
@@ -346,7 +426,9 @@ async function refreshGit($: EngineInterface) {
   const branch = await run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'])
 
   if (branch === '') {
-    await update($, sky, s => ({ ...s, git: null }))
+    const files = (await run(['ls', '-t'])).split('\n').filter(f => f !== '').slice(0, 7).map(f => clean(f).slice(0, 34))
+
+    await update($, sky, s => ({ ...s, git: { branch: '', last: '', dirty: -1, files } }))
 
     return
   }
@@ -370,7 +452,7 @@ async function refreshSky($: EngineInterface, withWeather: boolean) {
   // First choice: Open-Meteo. If it refuses (it rate-limits shared networks), the National Weather
   // Service's Raleigh-Durham station is the backup.
   try {
-    const res = await $.http.fetch(WEATHER_URL)
+    const res = await getText($, WEATHER_URL)
 
     if (res.ok) {
       const body = JSON.parse(res.text) as { current?: { temperature_2m?: number; weather_code?: number; cloud_cover?: number }; hourly?: { precipitation_probability?: number[] } }
@@ -387,7 +469,7 @@ async function refreshSky($: EngineInterface, withWeather: boolean) {
     note = `Open-Meteo: ${String(error).slice(0, 260)}`
   }
   try {
-    const res = await $.http.fetch(NWS_URL, { headers: { 'User-Agent': 'claude-mods-highway', Accept: 'application/geo+json' } })
+    const res = await getText($, NWS_URL, ['Accept: application/geo+json'])
 
     if (res.ok) {
       const props = (JSON.parse(res.text) as { properties?: { textDescription?: string; temperature?: { value?: number | null } } }).properties
@@ -423,7 +505,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'look', description: `Switch look: ${Object.keys(LOOKS).join(', ')}` })
     await $.command.register({ name: 'weather', description: 'Chapel Hill time and weather for the highway; /weather rain forces it, /weather auto goes back to live' })
-    await $.command.register({ name: 'screen', description: 'The screen in the corner: /screen next, /screen prev, /screen auto (news only), /screen off, or a name: camera gauges news weather todo git countdown schedule foryou', immediate: true })
+    await $.command.register({ name: 'screen', description: 'The screen in the corner: /screen next, /screen prev, /screen auto (news only), /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify', immediate: true })
     await $.command.register({ name: 'foryou', description: 'The list of tasks Claude left for you (also on the FOR YOU screen)' })
     await $.command.register({ name: 'done', description: 'Tick off (or un-tick) one of your tasks: /done 2' })
     await $.command.register({ name: 'countdown', description: 'Count down to a date on the screen: /countdown 2026-12-25 CHRISTMAS (/countdown off clears it)' })
@@ -471,6 +553,7 @@ export const register: Register = on => {
     $.clock.every(10_000, () => {
       // The schedule page shows a clock, so it redraws every ten seconds; the task list is read again too.
       sky_schedule($)
+      read($, sky).then(st => ((st.screen ?? -1) === 9 ? refreshSpotify($) : undefined)).catch(error => $.ui.log(String(error)))
       refreshMine($).catch(error => $.ui.log(String(error)))
     })
     $.clock.every(5000, () => {
@@ -514,7 +597,7 @@ export const register: Register = on => {
     const st = await read($, sky)
     const now = st.screen ?? -1
     const last = SCREEN_NAMES.length - 1
-    const names: Record<string, number> = { camera: 0, cam: 0, gauges: 1, news: 2, local: 2, weather: 3, todo: 4, 'to-do': 4, git: 5, countdown: 6, schedule: 7, foryou: 8, you: 8, mine: 8 }
+    const names: Record<string, number> = { camera: 0, cam: 0, gauges: 1, news: 2, local: 2, weather: 3, todo: 4, 'to-do': 4, git: 5, countdown: 6, schedule: 7, foryou: 8, you: 8, mine: 8, spotify: 9, music: 9 }
     let screen = now
 
     if (arg === 'auto') {
@@ -528,9 +611,12 @@ export const register: Register = on => {
     } else if (names[arg] !== undefined) {
       screen = names[arg] ?? 0
     } else {
-      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou.` }
+      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify.` }
     }
     await update($, sky, d => ({ ...d, screen }))
+    if (screen === 9) {
+      refreshSpotify($).catch(error => $.ui.log(String(error)))
+    }
     if (screen === 5) {
       refreshGit($).catch(error => $.ui.log(String(error)))
     }
@@ -671,7 +757,13 @@ export const register: Register = on => {
   // The to-do page: what Claude's task list says (TodoWrite, or TaskCreate and TaskUpdate).
   on('tool.call', async ($, e, next) => {
     try {
-      const input = e as unknown as { tool?: string; todos?: { content?: string; subject?: string; status?: string }[]; subject?: string; taskId?: string | number; status?: string }
+      const input = e as unknown as { tool?: string; todos?: { content?: string; subject?: string; status?: string }[]; subject?: string; taskId?: string | number; status?: string; file_path?: string; command?: string; pattern?: string; path?: string }
+      const target = input.file_path ?? input.command ?? input.pattern ?? input.path ?? ''
+      const line = clean(`${input.tool ?? ''} ${target.split('/').slice(-2).join('/')}`).slice(0, 34)
+
+      if (line !== '') {
+        await update($, sky, st => ({ ...st, activity: [...(st.activity ?? []), line].slice(-8) }))
+      }
 
       if (input.tool === 'TodoWrite' && Array.isArray(input.todos)) {
         const list = input.todos.map(t => ({ text: clean(t.content ?? t.subject ?? '').slice(0, 40), done: t.status === 'completed' }))

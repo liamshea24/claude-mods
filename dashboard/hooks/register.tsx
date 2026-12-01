@@ -229,15 +229,21 @@ export const register: Register = on => {
             <Text size="footnote" dimColor tabular>5h {s.fiveHourPct}%</Text>
             {lastTurn !== '' && <Text size="footnote" dimColor>{lastTurn}</Text>}
           </Box>
-          <Box gap={1}>
-            <Button key="review" label="Review" onPress={() => $.prompt.submit({ text: 'Review the changes made in this chat for bugs and missed edge cases.', asUser: true })} />
-            <Button key="audit" label="Audit" onPress={() => $.prompt.submit({ text: 'Audit the changes made in this chat for security issues and risky assumptions.', asUser: true })} />
-            <Button key="handoff" label="Handoff" onPress={() => $.prompt.submit({ text: 'Write a handoff prompt for a fresh session: the goal, files touched and why, decisions made, what is done, remaining tasks in order, and gotchas. Output it in one fenced block.', asUser: true })} />
-            <Button key="tests" label="Tests" onPress={() => $.prompt.submit({ text: "Run this project's tests (find the right command first). Reply with one line: passed or failed, and what failed.", asUser: true })} />
-            <Button key="edits" label="Edits" onPress={() => $.ui.open({ id: 'edits', title: 'Edits' })} />
-            <Button key="details" label="Details" onPress={() => $.ui.open({ id: 'meter', title: 'Meter' })} />
-            <Button key="scrprev" label="Screen <" onPress={() => $.command.run({ command: 'screen', args: 'prev' })} />
-            <Button key="scrnext" label="Screen >" onPress={() => $.command.run({ command: 'screen', args: 'next' })} />
+          <Box flexDirection="column" gap={1} alignItems="flex-end">
+            <Box gap={1}>
+              <Button key="review" label="Review" onPress={() => $.prompt.submit({ text: 'Review the changes made in this chat for bugs and missed edge cases.', asUser: true })} />
+              <Button key="audit" label="Audit" onPress={() => $.prompt.submit({ text: 'Audit the changes made in this chat for security issues and risky assumptions.', asUser: true })} />
+              <Button key="handoff" label="Handoff" onPress={() => $.prompt.submit({ text: 'Write a handoff prompt for a fresh session: the goal, files touched and why, decisions made, what is done, remaining tasks in order, and gotchas. Output it in one fenced block.', asUser: true })} />
+              <Button key="tests" label="Tests" onPress={() => $.prompt.submit({ text: "Run this project's tests (find the right command first). Reply with one line: passed or failed, and what failed.", asUser: true })} />
+              <Button key="edits" label="Edits" onPress={() => $.ui.open({ id: 'edits', title: 'Edits' })} />
+            </Box>
+            <Box gap={1}>
+              <Button key="details" label="Details" onPress={() => $.ui.open({ id: 'meter', title: 'Meter' })} />
+              <Button key="scrprev" label="Screen <" onPress={() => $.command.run({ command: 'screen', args: 'prev' })} />
+              <Button key="scrnext" label="Screen >" onPress={() => $.command.run({ command: 'screen', args: 'next' })} />
+              <Button key="scrauto" label="Auto" onPress={() => $.command.run({ command: 'screen', args: 'auto' })} />
+              <Button key="scroff" label="Off" onPress={() => $.command.run({ command: 'screen', args: 'off' })} />
+            </Box>
           </Box>
         </Box>
       </Box>
