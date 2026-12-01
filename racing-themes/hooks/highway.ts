@@ -815,10 +815,10 @@ const PROGRAM_EVENTS: [number, string][][] = [
 ]
 
 const pagePanel = (sc: Screen): string => {
-  const PX = -870
-  const PY = 34
-  const PW = 470
-  const PH = 320
+  const PX = -760
+  const PY = 84
+  const PW = 420
+  const PH = 286
   const wrap = (str: string, n: number): string[] => {
     const out: string[] = []
     let line = ''
@@ -975,7 +975,7 @@ const pagePanel = (sc: Screen): string => {
 
   return (
     `<g><rect x="${PX - 3}" y="${PY - 3}" width="${PW + 6}" height="${PH + 6}" fill="#0b0b10"/>` +
-    `<svg x="${PX}" y="${PY}" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}" overflow="hidden"><rect width="${PW}" height="${PH}" fill="#0c1626"/>${body}<rect width="${PW}" height="${PH}" fill="url(#scan)"/></svg>` +
+    `<svg x="${PX}" y="${PY}" width="${PW}" height="${PH}" viewBox="0 0 470 320" overflow="hidden"><rect width="470" height="320" fill="#0c1626"/>${body}<rect width="470" height="320" fill="url(#scan)"/></svg>` +
     `<rect x="${PX}" y="${PY}" width="${tag.width + 12}" height="24" fill="#d62020"/><g transform="translate(${PX + 6} ${PY + 5})">${tag.svg}</g>` +
     `<rect x="${PX}" y="${PY}" width="${PW}" height="${PH}" fill="none" stroke="#e8e8ee" stroke-width="1.5"/></g>`
   )
@@ -1004,10 +1004,10 @@ const newsPanel = (screen: Screen): string => {
   }
   const W = 300
   const H = 204
-  const PX = -870
-  const PY = 34
-  const PW = 470
-  const PH = 320
+  const PX = -760
+  const PY = 84
+  const PW = 420
+  const PH = 286
   const at = (k: number, j: number): number => n.cam[k]?.[j] ?? 0
   // The camera is on the helicopter, looking at its target at a slant: the world is turned to the camera's heading, zoomed,
   // then squashed up and down (a tilted view), and the target sits in the middle of the picture.
