@@ -9,7 +9,14 @@ export type Sky = {
   msg?: string
   busy?: boolean
   pin?: number
-  news?: number
+  screen?: number
+  rain?: number[]
+  headline?: string
+  source?: string
+  todos?: { text: string; done: boolean }[]
+  git?: { branch: string; last: string; dirty: number } | null
+  count?: { label: string; date: string } | null
+  mine?: { text: string; done: boolean }[]
 }
 
 declare module 'claude-code' {

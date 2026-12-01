@@ -91,7 +91,7 @@ export const weatherFromCode = (code: number, cloud: number): Weather => {
 }
 
 export const WEATHER_URL =
-  'https://api.open-meteo.com/v1/forecast?latitude=35.9132&longitude=-79.0558&current=temperature_2m,weather_code,cloud_cover&temperature_unit=fahrenheit&timezone=America%2FNew_York'
+  'https://api.open-meteo.com/v1/forecast?latitude=35.9132&longitude=-79.0558&current=temperature_2m,weather_code,cloud_cover&hourly=precipitation_probability&forecast_hours=12&temperature_unit=fahrenheit&timezone=America%2FNew_York'
 
 // The National Weather Service's latest observation at Raleigh-Durham airport, the nearest station.
 export const NWS_URL = 'https://api.weather.gov/stations/KRDU/observations/latest'
@@ -113,4 +113,31 @@ export const seasonAt = (utcMs: number): Season => {
   const m = new Date(utcMs + easternOffsetHours(utcMs) * 3_600_000).getUTCMonth()
 
   return m <= 1 || m === 11 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'fall'
+}
+
+// Local news: Google News' headlines for Chapel Hill, as a feed.
+export const NEWS_URL = 'https://news.google.com/rss/search?q=%22Chapel+Hill%22+NC&hl=en-US&gl=US&ceid=US:en'
+
+// What the sign's small pixel font can draw: letters, digits and a few marks. Everything else becomes a space.
+export const clean = (text: string): string =>
+  text
+    .replace(/&amp;/g, ' AND ')
+    .replace(/&[a-z]+;|&#\d+;/g, ' ')
+    .toUpperCase()
+    .replace(/[^A-Z0-9 .:/%$-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+// The first headline of a news feed: [title, source].
+export const firstHeadline = (xml: string): [string, string] | null => {
+  const item = /<item>([\s\S]*?)<\/item>/.exec(xml)?.[1]
+  const raw = /<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/.exec(item ?? '')?.[1]
+
+  if (raw === undefined) {
+    return null
+  }
+  const text = raw.replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')
+  const cut = text.lastIndexOf(' - ')
+
+  return cut > 10 ? [text.slice(0, cut), text.slice(cut + 3)] : [text, '']
 }

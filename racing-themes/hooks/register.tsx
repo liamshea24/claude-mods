@@ -4,7 +4,7 @@ import type { EngineInterface, Register, ThemeMessageRule, ThemeSetArgs } from '
 import { makeColors } from './make-colors.js'
 import { ACT_LEN, ACT_NEWS, buildHighway } from './highway.js'
 import type { Phase, Weather } from './highway.js'
-import { localClock, localDate, twilightAt, NWS_URL, phaseAt, seasonAt, WEATHER_URL, weatherFromCode, weatherFromText } from './sky.js'
+import { clean, firstHeadline, localClock, localDate, NEWS_URL, twilightAt, NWS_URL, phaseAt, seasonAt, WEATHER_URL, weatherFromCode, weatherFromText } from './sky.js'
 import { WHEEL, WORDS } from './spinner.js'
 
 type Color = NonNullable<ThemeMessageRule['color']>
@@ -162,7 +162,7 @@ const LOOKS: Record<string, ThemeSetArgs> = {
   },
 }
 
-const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false, pin: -1, news: 0 })
+const sky = atom({ plugin: 'racing-themes', key: 'sky' } as const, { phase: 'day', wx: 'clear', tempF: null, note: '', ctx: 0, usd: 0, five: 0, msg: '', busy: false, pin: -1, screen: -1, rain: [], headline: '', source: '', todos: [], git: null, count: null, mine: [] })
 
 // What the person forced with /time and /weather; otherwise the real Chapel Hill sky.
 let forcedPhase: Phase | undefined
@@ -217,12 +217,44 @@ const rephase = (svg: string, off: number): string => {
     .replace(/\{([^{}]*animation:[^{}]*)\}/g, (all, body: string) => (body.includes('animation-delay') ? all : `{${body};animation-delay:-${o}s}`))
 }
 
-const sceneFor = (phase: Phase, wx: Weather, pages: string[][], season: ReturnType<typeof seasonAt>, off: number, tw: { color: string; opacity: number } | null, news: number): string => {
-  const key = `${phase}/${wx}/${JSON.stringify(pages)}/${season}/${variant}/${JSON.stringify(tw)}/${news}`
+// What the screen in the corner shows: -1 follows the news (chase and crash), -2 is off, 0 and up pin a page.
+const SCREEN_NAMES = ['CAMERA', 'GAUGES', 'LOCAL NEWS', 'WEATHER', 'TO-DO', 'GIT', 'COUNTDOWN', 'SCHEDULE', 'FOR YOU']
+
+const screenFor = (s: { screen?: number; ctx?: number; usd?: number; five?: number; tempF: number | null; wx: Weather; rain?: number[]; headline?: string; source?: string; todos?: { text: string; done: boolean }[]; git?: { branch: string; last: string; dirty: number } | null; count?: { label: string; date: string } | null; mine?: { text: string; done: boolean }[] }, now: number) => {
+  const page = s.screen ?? -1
+  const base = { page }
+
+  if (page < 1) {
+    return base
+  }
+  const zone = new Date(now).getTime()
+  const into = variantStart > 0 ? Math.round((((now - variantStart) / 1000) + ACT_LEN.slice(0, variant).reduce((a, b) => a + b, 0)) / 10) * 10 : 0
+  const days = s.count === null || s.count === undefined ? null : Math.ceil((Date.parse(`${s.count.date}T00:00:00-05:00`) - zone) / 86_400_000)
+
+  return {
+    page,
+    ctx: Math.round(s.ctx ?? 0),
+    usd: Math.round((s.usd ?? 0) * 100) / 100,
+    five: Math.round(s.five ?? 0),
+    temp: s.tempF === null ? null : Math.round(s.tempF),
+    wx: s.wx,
+    rain: s.rain ?? [],
+    headline: s.headline ?? '',
+    source: s.source ?? '',
+    todos: (s.todos ?? []).slice(0, 7),
+    git: s.git ?? null,
+    count: s.count === null || s.count === undefined ? null : { label: s.count.label, days: days ?? 0 },
+    mine: (s.mine ?? []).slice(0, 7),
+    into,
+  }
+}
+
+const sceneFor = (phase: Phase, wx: Weather, pages: string[][], season: ReturnType<typeof seasonAt>, off: number, tw: { color: string; opacity: number } | null, screen: ReturnType<typeof screenFor>): string => {
+  const key = `${phase}/${wx}/${JSON.stringify(pages)}/${season}/${variant}/${JSON.stringify(tw)}/${JSON.stringify(screen)}`
   let base = SCENES.get(key)
 
   if (base === undefined) {
-    base = buildHighway(phase, wx, pages, season, variant, tw, news)
+    base = buildHighway(phase, wx, pages, season, variant, tw, screen)
     SCENES.clear()
     SCENES.set(key, base)
   }
@@ -232,10 +264,96 @@ const sceneFor = (phase: Phase, wx: Weather, pages: string[][], season: ReturnTy
   // The picture has a hard size limit; if the sign's lettering would push it over, draw fewer pages.
   while (out.length > 130_900 && shown.length > 0) {
     shown = shown.slice(0, -1)
-    out = rephase(buildHighway(phase, wx, shown, season, variant, tw, news), off)
+    out = rephase(buildHighway(phase, wx, shown, season, variant, tw, screen), off)
   }
 
   return out
+}
+
+const sky_schedule = ($: EngineInterface): void => {
+  read($, sky)
+    .then(st => {
+      if ((st.screen ?? -1) === 7) {
+        $.ui.invalidate('ui.render')
+      }
+    })
+    .catch(error => $.ui.log(String(error)))
+}
+
+// Tasks for the person: a checklist file that Claude writes ("- [ ] do this") and the screen shows. The /done command ticks one.
+let homeDir = ''
+const minePath = (): string => `${homeDir === '' ? '/root' : homeDir}/.claude/for-you.md`
+const MINE_RE = /^\s*[-*]\s*\[( |x|X)\]\s*(.+?)\s*$/
+const MINE_HINT = () =>
+  `Tasks for the user: when you need the user to do something by hand (something only they can do), add one line "- [ ] short task" to ${minePath()} (create the file if it is missing) and tick it "- [x]" when it is done. It shows on the user's FOR YOU screen. Do not mention this note.`
+let hinted = false
+
+const readMine = async ($: EngineInterface): Promise<{ text: string; done: boolean }[]> => {
+  try {
+    const raw = await $.fs.read(minePath())
+
+    if (typeof raw !== 'string') {
+      return []
+    }
+
+    return raw.split('\n').flatMap(line => {
+      const m = MINE_RE.exec(line)
+
+      return m === null ? [] : [{ text: clean(m[2] ?? '').slice(0, 40), done: m[1] !== ' ' }]
+    })
+  } catch {
+    return []
+  }
+}
+
+async function refreshMine($: EngineInterface) {
+  const items = await readMine($)
+  const before = (await read($, sky)).mine ?? []
+
+  if (JSON.stringify(items) === JSON.stringify(before)) {
+    return
+  }
+  await update($, sky, s => ({ ...s, mine: items }))
+  const fresh = items.filter(i => !i.done && !before.some(b => b.text === i.text))[0]
+
+  if (fresh !== undefined && before.length + items.length > 0) {
+    $.ui.toast(`New task for you: ${fresh.text.toLowerCase()}. Type /screen foryou to see the list.`, { timeoutMs: 9000 })
+  }
+  $.ui.invalidate('ui.render')
+}
+
+// The newest local headline, from a news feed.
+async function refreshNews($: EngineInterface) {
+  const res = await $.http.fetch(NEWS_URL, { headers: { 'User-Agent': 'claude-mods-highway' } })
+
+  if (!res.ok) {
+    throw new Error(`news HTTP ${res.status}`)
+  }
+  const found = firstHeadline(res.text)
+
+  if (found !== null) {
+    await update($, sky, s => ({ ...s, headline: clean(found[0]).slice(0, 120), source: clean(found[1]).slice(0, 24) }))
+  }
+}
+
+// The branch, the last commit and how many files changed, where the session is.
+async function refreshGit($: EngineInterface) {
+  const run = async (argv: string[]): Promise<string> => {
+    const r = await $.process.run(argv)
+
+    return r.exitCode === 0 ? r.stdout.trim() : ''
+  }
+  const branch = await run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'])
+
+  if (branch === '') {
+    await update($, sky, s => ({ ...s, git: null }))
+
+    return
+  }
+  const last = await run(['git', 'log', '-1', '--pretty=%s'])
+  const dirty = (await run(['git', 'status', '--porcelain'])).split('\n').filter(l => l !== '').length
+
+  await update($, sky, s => ({ ...s, git: { branch: clean(branch).slice(0, 30), last: clean(last).slice(0, 90), dirty } }))
 }
 
 // Works out Chapel Hill's time of day from the clock, and every 15 minutes asks Open-Meteo for the weather.
@@ -255,10 +373,12 @@ async function refreshSky($: EngineInterface, withWeather: boolean) {
     const res = await $.http.fetch(WEATHER_URL)
 
     if (res.ok) {
-      const cur = (JSON.parse(res.text) as { current?: { temperature_2m?: number; weather_code?: number; cloud_cover?: number } }).current
+      const body = JSON.parse(res.text) as { current?: { temperature_2m?: number; weather_code?: number; cloud_cover?: number }; hourly?: { precipitation_probability?: number[] } }
+      const cur = body.current
       const wx = forcedWx ?? weatherFromCode(cur?.weather_code ?? 0, cur?.cloud_cover ?? 0)
+      const rain = (body.hourly?.precipitation_probability ?? []).slice(0, 12).map(n => Math.max(0, Math.min(100, Math.round(n))))
 
-      await update($, sky, s => ({ ...s, wx, tempF: cur?.temperature_2m ?? null, note: 'live, Open-Meteo' }))
+      await update($, sky, s => ({ ...s, wx, tempF: cur?.temperature_2m ?? null, rain, note: 'live, Open-Meteo' }))
 
       return
     }
@@ -303,6 +423,10 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'look', description: `Switch look: ${Object.keys(LOOKS).join(', ')}` })
     await $.command.register({ name: 'weather', description: 'Chapel Hill time and weather for the highway; /weather rain forces it, /weather auto goes back to live' })
+    await $.command.register({ name: 'screen', description: 'The screen in the corner: /screen next, /screen prev, /screen auto (news only), /screen off, or a name: camera gauges news weather todo git countdown schedule foryou', immediate: true })
+    await $.command.register({ name: 'foryou', description: 'The list of tasks Claude left for you (also on the FOR YOU screen)' })
+    await $.command.register({ name: 'done', description: 'Tick off (or un-tick) one of your tasks: /done 2' })
+    await $.command.register({ name: 'countdown', description: 'Count down to a date on the screen: /countdown 2026-12-25 CHRISTMAS (/countdown off clears it)' })
     await $.command.register({ name: 'pages', description: 'Open the Sign pane: click through the sign pages and turn the news view on or off' })
     await $.command.register({ name: 'page', description: 'Sign page: /page next, /page prev, /page auto, or /page 1 to 5' })
     await $.command.register({ name: 'sign', description: 'Put your own words on the highway sign: /sign GOOD LUCK | SHIP IT (use | for new lines, /sign off clears it)' })
@@ -322,6 +446,19 @@ export const register: Register = on => {
       $.ui.log(String(error))
     }
     refreshSky($, true).catch(error => $.ui.log(String(error)))
+    try {
+      const r = await $.process.run(['sh', '-c', 'printf %s "$HOME"'])
+
+      homeDir = r.exitCode === 0 ? r.stdout.trim() : ''
+      if (!(await $.fs.exists(minePath()))) {
+        await $.fs.write(minePath(), '# Tasks for you (Claude adds lines like the ones below; /done 1 ticks one)\n')
+      }
+    } catch (error) {
+      $.ui.log(String(error))
+    }
+    refreshMine($).catch(error => $.ui.log(String(error)))
+    refreshNews($).catch(error => $.ui.log(String(error)))
+    refreshGit($).catch(error => $.ui.log(String(error)))
     // Start at a random point in the program: pick an act, then a moment inside it.
     let into = Math.random() * ACT_LEN.reduce((a, b) => a + b, 0)
 
@@ -331,6 +468,11 @@ export const register: Register = on => {
       variant += 1
     }
     variantStart = Date.now() - into * 1000
+    $.clock.every(10_000, () => {
+      // The schedule page shows a clock, so it redraws every ten seconds; the task list is read again too.
+      sky_schedule($)
+      refreshMine($).catch(error => $.ui.log(String(error)))
+    })
     $.clock.every(5000, () => {
       // A "breaking news" notice when the chase or the crash begins and the news helicopter goes up.
       const news = ACT_NEWS[variant]
@@ -354,11 +496,103 @@ export const register: Register = on => {
         $.ui.invalidate('ui.render')
       }
       tick += 1
+      if (tick % 30 === 1) {
+        refreshNews($).catch(error => $.ui.log(String(error)))
+      }
+      if (tick % 2 === 0) {
+        refreshGit($).catch(error => $.ui.log(String(error)))
+      }
       refreshSky($, tick % 15 === 0).catch(error => $.ui.log(String(error)))
     })
     $.ui.invalidate('ui.render')
 
     return next(e)
+  })
+
+  on('command.run', { command: 'screen' }, async ($, e) => {
+    const arg = e.args.trim().toLowerCase()
+    const st = await read($, sky)
+    const now = st.screen ?? -1
+    const last = SCREEN_NAMES.length - 1
+    const names: Record<string, number> = { camera: 0, cam: 0, gauges: 1, news: 2, local: 2, weather: 3, todo: 4, 'to-do': 4, git: 5, countdown: 6, schedule: 7, foryou: 8, you: 8, mine: 8 }
+    let screen = now
+
+    if (arg === 'auto') {
+      screen = -1
+    } else if (arg === 'off') {
+      screen = -2
+    } else if (arg === 'next') {
+      screen = now < 0 ? 0 : now >= last ? -1 : now + 1
+    } else if (arg === 'prev') {
+      screen = now < 0 ? last : now - 1
+    } else if (names[arg] !== undefined) {
+      screen = names[arg] ?? 0
+    } else {
+      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou.` }
+    }
+    await update($, sky, d => ({ ...d, screen }))
+    if (screen === 5) {
+      refreshGit($).catch(error => $.ui.log(String(error)))
+    }
+    $.ui.invalidate('ui.render')
+
+    return { text: screen === -1 ? 'Screen: news camera only during chases and crashes.' : screen === -2 ? 'Screen off.' : `Screen: ${SCREEN_NAMES[screen]}.` }
+  })
+
+  on('command.run', { command: 'foryou' }, async $ => {
+    const items = await readMine($)
+
+    return { text: items.length === 0 ? `No tasks for you yet. Claude adds them to ${minePath()}.` : items.map((it, i) => `${i + 1}. [${it.done ? 'x' : ' '}] ${it.text.toLowerCase()}`).join('\n') }
+  })
+
+  on('command.run', { command: 'done' }, async ($, e) => {
+    const n = Number(e.args.trim())
+
+    try {
+      const raw = String(await $.fs.read(minePath()))
+      const lines = raw.split('\n')
+      let seen = 0
+      let hit = false
+
+      for (let i = 0; i < lines.length; i++) {
+        const m = MINE_RE.exec(lines[i] ?? '')
+
+        if (m !== null) {
+          seen += 1
+          if (seen === n) {
+            lines[i] = (lines[i] ?? '').replace(/\[( |x|X)\]/, m[1] === ' ' ? '[x]' : '[ ]')
+            hit = true
+          }
+        }
+      }
+      if (!hit) {
+        return { text: `There is no task ${Number.isFinite(n) ? n : ''}. Type /foryou to see the list.` }
+      }
+      await $.fs.write(minePath(), lines.join('\n'))
+    } catch {
+      return { text: 'No task list yet.' }
+    }
+    await refreshMine($)
+
+    return { text: `Task ${n} updated.` }
+  })
+
+  on('command.run', { command: 'countdown' }, async ($, e) => {
+    const m = /^(\d{4}-\d{2}-\d{2})\s*(.*)$/.exec(e.args.trim())
+
+    if (e.args.trim().toLowerCase() === 'off') {
+      await update($, sky, s => ({ ...s, count: null }))
+      $.ui.invalidate('ui.render')
+
+      return { text: 'Countdown cleared.' }
+    }
+    if (m === null) {
+      return { text: 'Use /countdown 2026-12-25 CHRISTMAS (a date, then a name), or /countdown off.' }
+    }
+    await update($, sky, s => ({ ...s, count: { date: m[1] ?? '', label: clean(m[2] ?? '').slice(0, 24) || 'THE DAY' } }))
+    $.ui.invalidate('ui.render')
+
+    return { text: `Counting down to ${m[1]}. Use /screen countdown to see it.` }
   })
 
   on('command.run', { command: 'pages' }, async $ => {
@@ -398,7 +632,7 @@ export const register: Register = on => {
     const pages = pagesFor({ ...st, pin: -1 }, Date.now())
     const count = pages.length
     const pin = st.pin ?? -1
-    const mode = st.news ?? 0
+    const mode = st.screen ?? -1
     const setPin = async (next: number) => {
       await update($, sky, d => ({ ...d, pin: next }))
       $.ui.invalidate('ui.render')
@@ -413,11 +647,12 @@ export const register: Register = on => {
           <Button key="next" label="Next" onPress={() => setPin(pin < 0 ? 0 : (pin + 1) % count)} />
           <Button key="auto" label="Auto" onPress={() => setPin(-1)} />
         </Box>
-        <Text weight="medium">News view: {mode === 1 ? 'always on' : mode === 2 ? 'off' : 'only for chases and crashes'}</Text>
+        <Text weight="medium">Screen: {mode === -1 ? 'news camera during chases and crashes' : mode === -2 ? 'off' : SCREEN_NAMES[mode]}</Text>
         <Box gap={1} alignItems="center">
-          <Button key="news-auto" label="Auto" onPress={async () => { await update($, sky, d => ({ ...d, news: 0 })); $.ui.invalidate('ui.render') }} />
-          <Button key="news-on" label="Always on" onPress={async () => { await update($, sky, d => ({ ...d, news: 1 })); $.ui.invalidate('ui.render') }} />
-          <Button key="news-off" label="Off" onPress={async () => { await update($, sky, d => ({ ...d, news: 2 })); $.ui.invalidate('ui.render') }} />
+          <Button key="s-prev" label="Prev" onPress={() => $.command.run({ command: 'screen', args: 'prev' })} />
+          <Button key="s-next" label="Next" onPress={() => $.command.run({ command: 'screen', args: 'next' })} />
+          <Button key="s-auto" label="Auto" onPress={() => $.command.run({ command: 'screen', args: 'auto' })} />
+          <Button key="s-off" label="Off" onPress={() => $.command.run({ command: 'screen', args: 'off' })} />
         </Box>
       </Box>
     )
@@ -433,6 +668,31 @@ export const register: Register = on => {
     return { text: msg === '' ? 'Sign message cleared.' : `Sign now shows: ${msg.toUpperCase()}` }
   })
 
+  // The to-do page: what Claude's task list says (TodoWrite, or TaskCreate and TaskUpdate).
+  on('tool.call', async ($, e, next) => {
+    try {
+      const input = e as unknown as { tool?: string; todos?: { content?: string; subject?: string; status?: string }[]; subject?: string; taskId?: string | number; status?: string }
+
+      if (input.tool === 'TodoWrite' && Array.isArray(input.todos)) {
+        const list = input.todos.map(t => ({ text: clean(t.content ?? t.subject ?? '').slice(0, 40), done: t.status === 'completed' }))
+
+        await update($, sky, s => ({ ...s, todos: list }))
+      } else if (input.tool === 'TaskCreate' && typeof input.subject === 'string') {
+        const text = clean(input.subject).slice(0, 40)
+
+        await update($, sky, s => ({ ...s, todos: [...(s.todos ?? []), { text, done: false }].slice(-12) }))
+      } else if (input.tool === 'TaskUpdate' && input.status === 'completed') {
+        const idx = Number(input.taskId) - 1
+
+        await update($, sky, s => ({ ...s, todos: (s.todos ?? []).map((t, i) => (i === idx ? { ...t, done: true } : t)) }))
+      }
+    } catch (error) {
+      $.ui.log(String(error))
+    }
+
+    return next(e)
+  })
+
   // The sign's status page: WORKING while Claude is on a turn, READY after.
   on('prompt.submit', async ($, e, next) => {
     try {
@@ -441,12 +701,18 @@ export const register: Register = on => {
     } catch (error) {
       $.ui.log(String(error))
     }
+    if (!hinted && e.origin.kind === 'composer' && !e.text.startsWith('/')) {
+      hinted = true
+
+      return next({ ...e, context: [...(e.context ?? []), MINE_HINT()] })
+    }
 
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
+    refreshMine($).catch(error => $.ui.log(String(error)))
 
     try {
       await update($, sky, s => ({ ...s, busy: false }))
@@ -540,7 +806,7 @@ export const register: Register = on => {
     const { Svg } = $.ui.resolve(e)
     const s = await read($, sky)
 
-    return <Svg source={sceneFor(s.phase, s.wx, pagesFor(s, Date.now()), seasonAt(Date.now()), ((Date.now() - variantStart) / 1000) % actLen(), forcedPhase === undefined ? twilightAt(Date.now()) : null, s.news ?? 0)} alt={`A top-down highway at ${s.phase}, ${s.wx}, with police chasing sports cars through traffic`} isInteractive />
+    return <Svg source={sceneFor(s.phase, s.wx, pagesFor(s, Date.now()), seasonAt(Date.now()), ((Date.now() - variantStart) / 1000) % actLen(), forcedPhase === undefined ? twilightAt(Date.now()) : null, screenFor(s, Date.now()))} alt={`A top-down highway at ${s.phase}, ${s.wx}, with police chasing sports cars through traffic`} isInteractive />
   })
 
   // The working line: a wheel doing a burnout, with a driving word for what the turn is doing.

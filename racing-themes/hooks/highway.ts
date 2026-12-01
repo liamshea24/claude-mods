@@ -785,6 +785,202 @@ const puddles = (): string => {
   return out
 }
 
+
+// ---- the screen in the corner can show pages other than the news camera ----
+export type Screen = {
+  page: number
+  ctx?: number
+  usd?: number
+  five?: number
+  temp?: number | null
+  wx?: Weather
+  rain?: number[]
+  headline?: string
+  source?: string
+  todos?: { text: string; done: boolean }[]
+  git?: { branch: string; last: string; dirty: number } | null
+  count?: { label: string; days: number } | null
+  mine?: { text: string; done: boolean }[]
+  into?: number
+}
+
+const PAGE_NAMES = ['CAMERA', 'GAUGES', 'LOCAL NEWS', 'WEATHER', 'TO-DO', 'GIT', 'COUNTDOWN', 'SCHEDULE', 'FOR YOU']
+
+// What starts when in each act of the program (seconds into the act), for the schedule page.
+const PROGRAM_EVENTS: [number, string][][] = [
+  [[0, 'TRACTOR'], [8, 'POLICE CHASE'], [66, 'MOTORCYCLES'], [80, 'BREAKDOWN'], [100, 'ONCOMING STOP'], [205, 'DEER']],
+  [[11, 'TRAFFIC STOP'], [25, 'ONCOMING STOP'], [100, 'MOTORCYCLES'], [124, 'AMBULANCE'], [142, 'FOX'], [160, 'ROAD RAGER']],
+  [[62, 'CRASH'], [182, 'ONCOMING STOP']],
+  [[5, 'SCHOOL BUS'], [30, 'HELICOPTER'], [43, 'FOX'], [70, 'MOTORCYCLES'], [88, 'ONCOMING STOP'], [118, 'SPEED TRAP']],
+]
+
+const pagePanel = (sc: Screen): string => {
+  const PX = -870
+  const PY = 34
+  const PW = 470
+  const PH = 320
+  const wrap = (str: string, n: number): string[] => {
+    const out: string[] = []
+    let line = ''
+
+    for (const w of str.split(' ')) {
+      if (`${line} ${w}`.trim().length > n) {
+        if (line !== '') {
+          out.push(line)
+        }
+        line = w
+      } else {
+        line = `${line} ${w}`.trim()
+      }
+    }
+    if (line !== '') {
+      out.push(line)
+    }
+
+    return out
+  }
+  const t = (label: string, u: number, color: string, x: number, y: number, right = false): string => {
+    const g = text(label, u, color)
+
+    return `<g transform="translate(${right ? x - g.width : x} ${y})">${g.svg}</g>`
+  }
+  let body = ''
+
+  if (sc.page === 1) {
+    const bars: [string, number, string][] = [
+      ['CONTEXT', sc.ctx ?? 0, `${sc.ctx ?? 0}%`],
+      ['COST', Math.min(100, sc.usd ?? 0), `$${(sc.usd ?? 0).toFixed(2)}`],
+      ['5H LIMIT', sc.five ?? 0, `${sc.five ?? 0}%`],
+    ]
+
+    bars.forEach(([label, pct, val], i) => {
+      const y = 56 + i * 86
+      const col = pct < 60 ? '#3fae3a' : pct < 85 ? '#e0a020' : '#d62020'
+
+      body +=
+        t(label, 3, '#c8ccd4', 16, y) +
+        t(val, 3, '#ffffff', 454, y, true) +
+        `<rect x="16" y="${y + 28}" width="438" height="32" fill="#1d2738"/><rect x="16" y="${y + 28}" width="${(438 * Math.min(100, pct)) / 100}" height="32" fill="${col}"/>` +
+        `<path d="M16 ${y + 44}H454" stroke="#0c1626" stroke-width="32" stroke-dasharray="2 41.8" stroke-dashoffset="-41.8"/>`
+    })
+  } else if (sc.page === 2) {
+    const lines = wrap(sc.headline !== undefined && sc.headline !== '' ? sc.headline : 'NO LOCAL NEWS YET', 36).slice(0, 6)
+
+    lines.forEach((line, i) => {
+      body += t(line, 3, '#ffffff', 16, 56 + i * 30)
+    })
+    body += t(sc.source ?? '', 3, '#e0a020', 16, 252) + t('CHAPEL HILL NC', 2, '#7f8aa0', 16, 294)
+  } else if (sc.page === 3) {
+    const wx = sc.wx ?? 'clear'
+    const sun = '<rect x="344" y="56" width="52" height="52" fill="#ffd34a"/><rect x="364" y="40" width="12" height="12" fill="#ffd34a"/><rect x="364" y="112" width="12" height="12" fill="#ffd34a"/><rect x="326" y="74" width="12" height="12" fill="#ffd34a"/><rect x="402" y="74" width="12" height="12" fill="#ffd34a"/>'
+    const cloud = (c: string) => `<rect x="310" y="76" width="120" height="40" fill="${c}"/><rect x="330" y="56" width="64" height="24" fill="${c}"/><rect x="394" y="64" width="30" height="16" fill="${c}"/>`
+    const drops = '<rect x="324" y="124" width="6" height="16" fill="#4aa3df"/><rect x="352" y="130" width="6" height="16" fill="#4aa3df"/><rect x="380" y="124" width="6" height="16" fill="#4aa3df"/><rect x="408" y="130" width="6" height="16" fill="#4aa3df"/>'
+    const flakes = '<rect x="324" y="126" width="8" height="8" fill="#ffffff"/><rect x="356" y="136" width="8" height="8" fill="#ffffff"/><rect x="388" y="126" width="8" height="8" fill="#ffffff"/><rect x="414" y="136" width="8" height="8" fill="#ffffff"/>'
+    const icon = wx === 'clear' ? sun : wx === 'cloudy' ? cloud('#aab4c4') : wx === 'fog' ? '<rect x="310" y="64" width="120" height="10" fill="#aab4c4"/><rect x="326" y="88" width="104" height="10" fill="#aab4c4"/><rect x="310" y="112" width="120" height="10" fill="#aab4c4"/>' : wx === 'snow' ? cloud('#c8d4e4') + flakes : wx === 'storm' ? cloud('#6b768a') + '<path fill="#ffd34a" d="M366 118h20l-8 14h12l-24 26 6-20h-12z"/>' : cloud('#7f8aa0') + drops
+
+    body += t(sc.temp === null || sc.temp === undefined ? '--' : `${sc.temp}F`, 9, '#ffffff', 16, 50) + t(wx.toUpperCase(), 4, '#e0a020', 16, 112) + icon
+    body += t('RAIN CHANCE NEXT 12 HOURS', 2, '#7f8aa0', 16, 172)
+    const rain = sc.rain ?? []
+
+    if (rain.length === 0) {
+      body += t('NO FORECAST YET', 3, '#c8ccd4', 16, 230)
+    } else {
+      rain.forEach((pct, i) => {
+        const h = Math.max(2, pct * 0.9)
+
+        body += `<rect x="${16 + i * 37}" y="${300 - h}" width="30" height="${h}" fill="#4aa3df"/>`
+      })
+      body += t('NOW', 2, '#c8ccd4', 16, 304) + t('+12H', 2, '#c8ccd4', 454, 304, true)
+    }
+  } else if (sc.page === 4) {
+    const todos = sc.todos ?? []
+
+    if (todos.length === 0) {
+      body += t('NO TASKS YET', 3, '#ffffff', 16, 60) + t('CLAUDE LISTS THEM HERE', 2, '#7f8aa0', 16, 100)
+    }
+    todos.slice(0, 7).forEach((item, i) => {
+      const y = 54 + i * 36
+
+      body += `<rect x="16" y="${y}" width="24" height="24" fill="${item.done ? '#3fae3a' : 'none'}" stroke="#c8ccd4" stroke-width="2"/>` + t(item.text.slice(0, 32), 3, item.done ? '#6b768a' : '#ffffff', 52, y + 2)
+    })
+  } else if (sc.page === 8) {
+    const mine = sc.mine ?? []
+
+    if (mine.length === 0) {
+      body += t('NOTHING FOR YOU YET', 3, '#ffffff', 16, 60) + t('CLAUDE ADDS TASKS HERE WHEN IT NEEDS YOU', 2, '#7f8aa0', 16, 100)
+    }
+    mine.slice(0, 7).forEach((item, i) => {
+      const y = 54 + i * 34
+
+      body += t(String(i + 1), 3, '#e0a020', 16, y + 2) + `<rect x="50" y="${y}" width="24" height="24" fill="${item.done ? '#3fae3a' : 'none'}" stroke="#c8ccd4" stroke-width="2"/>` + t(item.text.slice(0, 30), 3, item.done ? '#6b768a' : '#ffffff', 86, y + 2)
+    })
+    body += t('TYPE /DONE 1 WHEN YOU FINISH ONE', 2, '#7f8aa0', 16, 300)
+  } else if (sc.page === 5) {
+    const g = sc.git
+
+    if (g === null || g === undefined) {
+      body += t('NOT A GIT FOLDER', 3, '#ffffff', 16, 60)
+    } else {
+      body += t('BRANCH', 2, '#7f8aa0', 16, 52) + t(g.branch, 4, '#e0a020', 16, 74) + t('LAST COMMIT', 2, '#7f8aa0', 16, 132)
+      wrap(g.last, 36).slice(0, 3).forEach((line, i) => {
+        body += t(line, 3, '#ffffff', 16, 154 + i * 30)
+      })
+      body += t('CHANGED FILES', 2, '#7f8aa0', 16, 252) + t(String(g.dirty), 6, g.dirty > 0 ? '#e0a020' : '#3fae3a', 16, 270)
+    }
+  } else if (sc.page === 6) {
+    const c = sc.count
+
+    if (c === null || c === undefined) {
+      body += t('SET A DATE', 3, '#ffffff', 16, 60) + t('TYPE /COUNTDOWN 2026-12-25 XMAS', 2, '#7f8aa0', 16, 100)
+    } else {
+      wrap(c.label, 18).slice(0, 2).forEach((line, i) => {
+        body += t(line, 4, '#e0a020', 16, 52 + i * 38)
+      })
+      body += c.days < 0 ? t('PASSED', 8, '#ffffff', 16, 150) : t(String(c.days), 12, '#ffffff', 16, 130) + t(c.days === 1 ? 'DAY TO GO' : 'DAYS TO GO', 4, '#c8ccd4', 16, 262)
+    }
+  } else if (sc.page === 7) {
+    const total = ACT_LEN.reduce((a, b) => a + b, 0)
+    const all: [number, string][] = []
+    let start = 0
+
+    ACT_LEN.forEach((len, a) => {
+      for (const [at, label] of PROGRAM_EVENTS[a] ?? []) {
+        all.push([start + at, label])
+      }
+      start += len
+    })
+    all.sort((x, y) => x[0] - y[0])
+    const into = sc.into ?? 0
+    const upcoming = [...all.filter(e => e[0] > into), ...all.map((e): [number, string] => [e[0] + total, e[1]])].slice(0, 4)
+    const w = 438
+    let acts = ''
+
+    start = 0
+    ACT_LEN.forEach((len, a) => {
+      acts += `<rect x="${16 + (w * start) / total}" y="60" width="${(w * len) / total - 2}" height="26" fill="${a % 2 === 0 ? '#27405f' : '#1d3049'}"/>`
+      start += len
+    })
+    for (const [at] of all) {
+      acts += `<rect x="${16 + (w * at) / total}" y="54" width="2" height="8" fill="#e0a020"/>`
+    }
+    body += t('PROGRAM', 2, '#7f8aa0', 16, 40) + acts + `<rect x="${16 + (w * (into % total)) / total - 2}" y="50" width="4" height="42" fill="#ffffff"/>`
+    body += t('COMING UP', 2, '#7f8aa0', 16, 112)
+    upcoming.forEach(([at, label], i) => {
+      const secs = Math.max(0, Math.round(at - into))
+
+      body += t(label, 3, i === 0 ? '#ffffff' : '#aab4c4', 16, 140 + i * 40) + t(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, 3, i === 0 ? '#e0a020' : '#7f8aa0', 454, 140 + i * 40, true)
+    })
+  }
+  const tag = text(PAGE_NAMES[sc.page] ?? '', 3, '#ffffff')
+
+  return (
+    `<g><rect x="${PX - 3}" y="${PY - 3}" width="${PW + 6}" height="${PH + 6}" fill="#0b0b10"/>` +
+    `<svg x="${PX}" y="${PY}" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}" overflow="hidden"><rect width="${PW}" height="${PH}" fill="#0c1626"/>${body}<rect width="${PW}" height="${PH}" fill="url(#scan)"/></svg>` +
+    `<rect x="${PX}" y="${PY}" width="${tag.width + 12}" height="24" fill="#d62020"/><g transform="translate(${PX + 6} ${PY + 5})">${tag.svg}</g>` +
+    `<rect x="${PX}" y="${PY}" width="${PW}" height="${PH}" fill="none" stroke="#e8e8ee" stroke-width="1.5"/></g>`
+  )
+}
+
 // Markup that repeats something already drawn (its animation rules already exist), so the rules are not written twice.
 const dupMarkup = (f: () => string): string => {
   const keep = rules
@@ -795,7 +991,11 @@ const dupMarkup = (f: () => string): string => {
   return out
 }
 
-const newsPanel = (mode: number): string => {
+const newsPanel = (screen: Screen): string => {
+  if (screen.page >= 1) {
+    return pagePanel(screen)
+  }
+  const mode = screen.page === 0 ? 1 : screen.page === -2 ? 2 : 0
   // mode 0: only during a chase or a crash; 1: always (the camera watches the middle of the road between events); 2: off
   const n = mode === 2 ? null : DATA.news ?? (mode === 1 ? { t0: 0, t1: DATA.P, kind: 'all', cam: [[0, 845, 640, 0, 1], [DATA.P, 845, 640, 0, 1]] } : null)
 
@@ -837,7 +1037,7 @@ const newsPanel = (mode: number): string => {
   )
 }
 
-export const buildHighway = (phase: Phase = 'day', wx: Weather = 'clear', pages: string[][] = [], season: Season = 'summer', variant = 0, tw: { color: string; opacity: number } | null = null, newsMode = 0): string => {
+export const buildHighway = (phase: Phase = 'day', wx: Weather = 'clear', pages: string[][] = [], season: Season = 'summer', variant = 0, tw: { color: string; opacity: number } | null = null, screen: Screen = { page: -1 }): string => {
   rules = ''
   visCache.clear()
   DATA = DATAS[variant % DATAS.length] ?? DATA
@@ -849,7 +1049,7 @@ export const buildHighway = (phase: Phase = 'day', wx: Weather = 'clear', pages:
     rules += '.bolt{fill:#dce6ff;opacity:0;animation:boltf 53s linear infinite}\n@keyframes boltf{0%,5%{opacity:0}5.1%{opacity:.2}5.5%{opacity:.04}5.9%{opacity:.14}6.5%{opacity:0}33%{opacity:0}33.1%{opacity:.18}33.6%{opacity:.03}34%{opacity:.12}34.6%{opacity:0}71%{opacity:0}71.1%{opacity:.2}71.6%{opacity:.04}72%{opacity:.13}72.6%{opacity:0}100%{opacity:0}}\n'
   }
   const sign = gantry(pages)
-  const news = newsPanel(newsMode)
+  const news = newsPanel(screen)
   const twl = tw === null ? '' : `<rect x="-6000" y="-6000" width="9000" height="14000" fill="${tw.color}" fill-opacity="${tw.opacity}"/>`
   const cars = traffic()
   const land = patchwork()

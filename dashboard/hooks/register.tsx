@@ -236,6 +236,8 @@ export const register: Register = on => {
             <Button key="tests" label="Tests" onPress={() => $.prompt.submit({ text: "Run this project's tests (find the right command first). Reply with one line: passed or failed, and what failed.", asUser: true })} />
             <Button key="edits" label="Edits" onPress={() => $.ui.open({ id: 'edits', title: 'Edits' })} />
             <Button key="details" label="Details" onPress={() => $.ui.open({ id: 'meter', title: 'Meter' })} />
+            <Button key="scrprev" label="Screen <" onPress={() => $.command.run({ command: 'screen', args: 'prev' })} />
+            <Button key="scrnext" label="Screen >" onPress={() => $.command.run({ command: 'screen', args: 'next' })} />
           </Box>
         </Box>
       </Box>
