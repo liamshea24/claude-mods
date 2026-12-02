@@ -9,12 +9,13 @@
 # It runs `sudo apt-get install` for a few ordinary packages and asks for your password for that.
 set -u
 KIT=$(cd "$(dirname "$0")" && pwd)
+chmod +x "$KIT"/setup-ubuntu.sh "$KIT"/scripts/*.sh "$KIT"/brain/bin/* 2>/dev/null || true   # unzipping can drop the "can run" flag
 PAINT="$KIT/brain/tools/paint-backgrounds"
 VENV="$HOME/.venvs/paint"
 SHEET="$HOME/Brain picks.jpg"
 say() { printf '\n== %s\n' "$*"; }
 die() { printf '\nSTOP: %s\n' "$*" >&2; exit 1; }
-clean() { local v="$1"; v=${v//\"/}; v=${v//\\/}; v=${v//\$/}; v=${v//\`/}; printf '%s' "$v"; }   # keep answers safe inside my-info.env
+clean() { local v="$1"; v=${v//\"/}; v=${v//\\/}; v=${v//\$/}; v=${v//\`/}; v=${v#"${v%%[![:space:]]*}"}; v=${v%"${v##*[![:space:]]}"}; printf '%s' "$v"; }   # keep answers safe inside my-info.env
 ask() { # ask "question" "default"  (empty default = required)
   local ans
   while :; do
@@ -86,7 +87,7 @@ else
 fi
 
 say "5/6 Brain"
-( cd "$KIT/brain" && npm test 2>&1 | grep -E "^# (tests|pass|fail)|^OK|FAILED" )
+( cd "$KIT/brain" && node --test --test-reporter=tap test.js 2>&1 | grep -E "^# (tests|pass|fail)"; python3 -m unittest discover -s tests -p 'test_*.py' 2>&1 | tail -1 )
 "$KIT/brain/bin/install-linux-launcher" || true
 
 say "6/6 Photos: finding the best ones (nothing is painted yet)"
