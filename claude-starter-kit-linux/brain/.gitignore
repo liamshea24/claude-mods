@@ -3,3 +3,5 @@ node_modules/
 .DS_Store
 *.app/
 .playwright-mcp/
+__pycache__/
+*.pyc
