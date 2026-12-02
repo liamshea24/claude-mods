@@ -2,6 +2,13 @@
 
 This copy is patched so Brain's web app, the Claude rules, skills and plugins, and the Canvas / Google Classroom / Gmail connections work on Ubuntu. Tested on Ubuntu with Node 22: Brain's tests, server, CLI, the install scripts and the connect scripts (with a stand-in for the keyring). Not tested against a real Canvas, Google or Gmail account.
 
+## Quick start (one command)
+Download this folder, open a terminal in it and run:
+```bash
+chmod +x setup-ubuntu.sh && ./setup-ubuntu.sh "/path/to/your/photos"
+```
+It asks your name and school, installs what is needed (asks for your password for `apt`), sets up the rules, skills, plugins and Brain, and finds the best photos for backgrounds. Then `./setup-ubuntu.sh --paint "/path/to/your/photos"` paints them. If Node is too old it tells you the one command to fix that. The sections below explain each step if you prefer to do it by hand.
+
 ## What works, what doesn't
 | Piece | On Linux |
 |---|---|
@@ -15,7 +22,8 @@ This copy is patched so Brain's web app, the Claude rules, skills and plugins, a
 
 ## Setup
 ```bash
-sudo apt install zsh perl python3 curl libsecret-tools nodejs   # Node must be 20 or newer: node --version
+sudo apt install zsh perl python3 curl libsecret-tools
+sudo snap install node --classic --channel=22                   # Ubuntu's own nodejs package is too old (Brain needs Node 20+)
 cp my-info.env.example my-info.env && nano my-info.env          # the nine values
 scripts/fill-placeholders.sh
 scripts/install.sh
@@ -26,7 +34,7 @@ claude plugin install project-collab@starter-kit
 claude plugin install prompt-fixer@starter-kit      # optional: overlaps with other prompt fixers
 cd brain && npm test && bin/brain                   # starts the server and opens your browser
 ```
-If Ubuntu's `nodejs` is older than 20, install a newer one (for example from nodesource.com or `nvm`).
+If `node --version` still shows less than 20, open a new terminal and check again.
 
 ## Connect school sources
 The keyring needs a desktop session (GNOME Keyring or KWallet, which Ubuntu Desktop has). Over plain SSH with no desktop session, `secret-tool` will not work.

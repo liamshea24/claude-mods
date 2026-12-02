@@ -5,7 +5,7 @@ Runs only on this computer. Your photos are never uploaded and never changed: or
 and new files are written to the output folder.
 
   python3 paint_backgrounds.py pick  <photo_folder> [--count 12] [--sheet picks.jpg]
-  python3 paint_backgrounds.py paint <photo_or_folder> ... [--out DIR] [--place Virginia] [--artist "Liam Shearer"]
+  python3 paint_backgrounds.py paint <photo_or_folder> ... [--out DIR] [--place Virginia] [--artist "Your Name"]
   python3 paint_backgrounds.py all   <photo_folder> [--count 12] [--out DIR] [--place Virginia]
 
 Default output: ~/Pictures/Wallpaper Rotation (the folder Brain reads for backgrounds; override with BRAIN_ART).
@@ -287,7 +287,7 @@ def main():
     ap.add_argument('--out', default=str(DEFAULT_OUT))
     ap.add_argument('--sheet', default='')
     ap.add_argument('--place', default='')
-    ap.add_argument('--artist', default='Liam Shearer')
+    ap.add_argument('--artist', default='Me', help='name shown in the caption, e.g. "Alex Smith"')
     a = ap.parse_args()
     if a.sheet and Path(a.sheet).expanduser().resolve().parent == Path(a.out).expanduser().resolve():
         sys.exit('Save the contact sheet outside the backgrounds folder, or Brain will show it as a background.')
