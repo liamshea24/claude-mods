@@ -1,0 +1,7 @@
+{
+  "name": "model-router",
+  "version": "0.3.1",
+  "description": "Do the task alone on the current model by default. Helpers or a team only when a task really needs them. Haiku only for plain-fact lookups.",
+  "author": { "name": "Starter Kit" },
+  "keywords": ["usage", "models", "routing"]
+}

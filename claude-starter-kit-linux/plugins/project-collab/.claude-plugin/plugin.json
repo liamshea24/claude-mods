@@ -1,0 +1,10 @@
+{
+  "name": "project-collab",
+  "version": "0.1.0",
+  "description": "Lets people work on one project with their own Claude accounts, using a shared folder. Each person writes only their own files, so nothing gets overwritten. Works with Google Drive, GitHub, or just a zip file. No accounts or websites are required.",
+  "author": {
+    "name": "Starter Kit"
+  },
+  "license": "MIT",
+  "keywords": ["collaboration", "teamwork", "handoff", "shared folder", "group project"]
+}

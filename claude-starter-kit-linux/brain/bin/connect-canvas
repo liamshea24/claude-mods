@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Saves the Canvas access token for Brain: macOS Keychain, or the Linux keyring (secret-tool).
+# The token is never printed or written to a file.
+if [[ "$(uname -s)" == Darwin ]]; then
+  tok=$(osascript -e 'text returned of (display dialog "Paste your Canvas access token for Brain.\n(Canvas › Account › Settings › New Access Token)" default answer "" with hidden answer with title "Connect Canvas to Brain" buttons {"Cancel","Save"} default button "Save")' 2>/dev/null) || { echo "Cancelled."; exit 1; }
+else
+  command -v secret-tool >/dev/null || { echo "Install secret-tool first: sudo apt install libsecret-tools"; exit 1; }
+  echo "Paste your Canvas access token (Canvas > Account > Settings > New Access Token), then press Enter. Nothing shows as you paste."
+  IFS= read -rs tok 2>/dev/null </dev/tty || IFS= read -rs tok
+  echo
+fi
+tok=${tok//[[:space:]]/}
+[[ -z "$tok" ]] && { echo "Nothing was pasted, so nothing was saved."; exit 1; }
+if [[ "$(uname -s)" == Darwin ]]; then
+  security add-generic-password -U -a brain -s brain-canvas-token -w "$tok" && echo "Saved (${#tok} characters)."
+else
+  printf %s "$tok" | secret-tool store --label="Brain: Canvas token" service brain-canvas-token account brain && echo "Saved (${#tok} characters)."
+fi
+unset tok

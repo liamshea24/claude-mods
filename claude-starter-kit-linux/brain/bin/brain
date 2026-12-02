@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Opens Brain. On a Mac the native app starts the server itself; on Linux this starts the server and opens your browser.
+if [[ "$(uname -s)" == Darwin ]]; then open "$HOME/Applications/Brain.app"; exit; fi
+SELF=$(readlink -f "$0" 2>/dev/null || echo "$0"); HERE=$(dirname "$SELF")
+"$HERE/brain-server"
+URL="http://localhost:${BRAIN_PORT:-4810}"
+for i in $(seq 1 40); do curl -s -o /dev/null "$URL/api/ping" && break; sleep 0.15; done
+xdg-open "$URL" >/dev/null 2>&1 || echo "Open $URL in your browser."

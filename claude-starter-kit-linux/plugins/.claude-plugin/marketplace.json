@@ -1,0 +1,33 @@
+{
+  "name": "starter-kit",
+  "description": "Local plugins from the Claude starter kit: model router, school tools, project collaboration and prompt fixer.",
+  "owner": {
+    "name": "Starter Kit"
+  },
+  "plugins": [
+    {
+      "name": "model-router",
+      "description": "Do tasks alone on the current model by default; helpers or a team only when a task needs them.",
+      "source": "./model-router",
+      "category": "productivity"
+    },
+    {
+      "name": "school-tools",
+      "description": "New-semester setup interview, grade what-if calculator, and a health check for the school notes setup.",
+      "source": "./school-tools",
+      "category": "productivity"
+    },
+    {
+      "name": "project-collab",
+      "description": "Work on one project with other people, each with their own Claude account, through a shared folder.",
+      "source": "./project-collab",
+      "category": "productivity"
+    },
+    {
+      "name": "prompt-fixer",
+      "description": "Cleans up each prompt you type (spelling, punctuation, long blocks into clear asks) and adds short notes for the model and task, from Anthropic's prompting guides. /fixer on|off|show; start a prompt with raw: to skip.",
+      "source": "./prompt-fixer",
+      "category": "productivity"
+    }
+  ]
+}

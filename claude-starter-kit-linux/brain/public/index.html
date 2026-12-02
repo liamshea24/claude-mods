@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bgart" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side" aria-label="Sections">
+  <div class="brand"><img src="icon.png" alt="" width="26" height="26">Brain</div>
+  <button class="btn side-quick" data-palette>Quick open <kbd>⌘K</kbd></button>
+  <nav>
+    <a href="#home" data-view="home">Home</a>
+    <a href="#galaxy" data-view="galaxy">Second Brain</a>
+    <a href="#school" data-view="school">School</a>
+    <a href="#projects" data-view="projects">Projects</a>
+    <a href="#memory" data-view="memory">Claude memory</a>
+    <a href="#notes" data-view="notes">All notes</a>
+    <a href="#assistant" data-view="assistant">Extras</a>
+  </nav>
+  <p class="side-foot" id="sync"></p>
+</aside>
+<div class="shell">
+  <header class="top">
+    <label class="search"><span class="sr">Search notes</span>
+      <input id="q" type="search" placeholder="Search everything (press /)" autocomplete="off">
+    </label>
+    <div id="results" class="results" role="listbox" hidden></div>
+    <div class="art-tools"><button class="btn" id="artbtn">New painting</button></div>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript><p class="pad">Brain needs JavaScript to draw your notes.</p></noscript>
+    <p class="pad muted" id="loading">Loading your brain…</p>
+  </main>
+</div>
+<aside id="drawer" class="drawer" aria-label="Note" hidden></aside>
+<dialog class="pal" id="pal" aria-label="Quick open"><input id="palq" type="text" role="combobox" aria-controls="pall" aria-expanded="true" placeholder="Find a note, paste a link to clip, or type to capture" autocomplete="off" spellcheck="false"><div class="pal-list" id="pall" role="listbox"></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="plaque" id="plaque" hidden><div class="ptitle" id="ptitle"></div><div class="pby" id="pby"></div></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

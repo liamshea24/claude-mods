@@ -1,0 +1,1 @@
+{ "name": "prompt-fixer", "version": "0.5.1", "description": "Cleans up each prompt you type (spelling, punctuation, long blocks into clear asks) and adds short notes for the model and task, from Anthropic's per-model prompting guides. /fixer on|off|show; start with raw: to skip.", "types": "./types/index.d.ts" }

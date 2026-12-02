@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// Connects Brain to Google Classroom with Google's official sign-in (OAuth, PKCE, loopback).
+// Usage: connect-classroom [path/to/client_secret.json]
+// Saves the Google client and the sign-in's refresh token in the macOS Keychain (or the Linux keyring via secret-tool); never prints either.
+import http from 'node:http';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+
+const SCOPES = ['https://www.googleapis.com/auth/classroom.courses.readonly', 'https://www.googleapis.com/auth/classroom.coursework.me.readonly'];
+const IS_MAC = process.platform === 'darwin';
+if (!IS_MAC && spawnSync('secret-tool', ['--version']).error) { console.error('Install secret-tool first: sudo apt install libsecret-tools'); process.exit(1); }
+const kcGet = s => { try { return (IS_MAC
+  ? execFileSync('/usr/bin/security', ['find-generic-password', '-s', s, '-w'], { encoding: 'utf8' })
+  : execFileSync('secret-tool', ['lookup', 'service', s], { encoding: 'utf8' })).trim(); } catch { return ''; } };
+const kcSet = (s, v) => IS_MAC
+  ? execFileSync('/usr/bin/security', ['add-generic-password', '-U', '-a', 'brain', '-s', s, '-w', v])
+  : execFileSync('secret-tool', ['store', '--label', 'Brain: ' + s, 'service', s, 'account', 'brain'], { input: v }); // the value goes in on stdin, never in the arguments
+
+let clientJson = kcGet('brain-google-client');
+const file = process.argv[2] || fs.readdirSync(process.env.HOME + '/Downloads').filter(f => /^client_secret.*\.json$/.test(f)).map(f => process.env.HOME + '/Downloads/' + f).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+if (file && fs.existsSync(file)) {
+  const j = JSON.parse(fs.readFileSync(file, 'utf8')), c = j.installed || j.web;
+  if (!c?.client_id) { console.error('That file is not a Google OAuth client file.'); process.exit(1); }
+  clientJson = JSON.stringify({ client_id: c.client_id, client_secret: c.client_secret });
+  kcSet('brain-google-client', clientJson);
+  const t = IS_MAC ? spawnSync('/usr/bin/trash', [file]) : spawnSync('gio', ['trash', file]); // the downloaded secret file goes to the Trash once it is saved
+  if (t.error || t.status !== 0) console.log('Google client saved, but I could not move the downloaded file to the Trash. Delete it yourself: ' + file);
+  else console.log('Google client saved (the downloaded file was moved to the Trash).');
+}
+if (!clientJson) { console.error('No Google client yet. Download the OAuth client JSON (Desktop app) and run this again.'); process.exit(1); }
+const { client_id, client_secret } = JSON.parse(clientJson);
+
+const verifier = crypto.randomBytes(48).toString('base64url'), challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+const state = crypto.randomBytes(16).toString('hex');
+const srv = http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://127.0.0.1');
+  if (u.pathname !== '/oauth') { res.writeHead(404); return res.end(); }
+  const done = (msg, ok) => { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(`<body style="font:16px -apple-system;background:#0d0a08;color:#efe6d2;padding:40px"><h2>${msg}</h2><p>You can close this tab.</p></body>`); srv.close(); process.exitCode = ok ? 0 : 1; };
+  if (u.searchParams.get('state') !== state) return done('Sign-in check failed (state mismatch). Run connect-classroom again.', false);
+  if (u.searchParams.get('error')) return done('Google said: ' + u.searchParams.get('error') + '. If it says the app is blocked, your school does not allow outside apps.', false);
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ code: u.searchParams.get('code'), client_id, client_secret, code_verifier: verifier, grant_type: 'authorization_code', redirect_uri: redirect }) });
+  const t = await r.json();
+  if (!t.refresh_token) return done('Google did not return a long-term sign-in (' + (t.error || 'no refresh token') + '). Run connect-classroom again.', false);
+  kcSet('brain-google-refresh', t.refresh_token);
+  console.log('Classroom connected. Brain will read it live.');
+  done('Brain is connected to Google Classroom.', true);
+});
+let redirect;
+srv.listen(0, '127.0.0.1', () => {
+  redirect = `http://127.0.0.1:${srv.address().port}/oauth`;
+  const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id, redirect_uri: redirect, response_type: 'code', scope: SCOPES.join(' '),
+    code_challenge: challenge, code_challenge_method: 'S256', state, access_type: 'offline', prompt: 'consent' });
+  console.log('Opening Google sign-in in your browser. Sign in with your SCHOOL account.');
+  if (spawnSync(IS_MAC ? '/usr/bin/open' : 'xdg-open', [url]).error) console.log('Could not open a browser. Open this link on this computer:\n' + url);
+  setTimeout(() => { console.error('Timed out after 5 minutes. Run connect-classroom again.'); process.exit(1); }, 300000).unref();
+});

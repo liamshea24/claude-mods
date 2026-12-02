@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Starts Brain's local server in the background if it isn't already running (used by Brain.app on a Mac, and by bin/brain on Linux).
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+SELF=$(readlink -f "$0" 2>/dev/null || echo "$0")
+DIR=$(cd "$(dirname "$SELF")/.." && pwd)
+curl -s -o /dev/null "http://localhost:${BRAIN_PORT:-4810}/api/ping" && exit 0
+if [[ "$(uname -s)" == Darwin ]]; then LOG="$HOME/Library/Logs/brain.log"; else LOG="${XDG_STATE_HOME:-$HOME/.local/state}/brain.log"; fi
+mkdir -p "$(dirname "$LOG")"
+nohup node "$DIR/server.js" >> "$LOG" 2>&1 &

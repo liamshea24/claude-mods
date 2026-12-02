@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Linux only. Adds a "Brain" entry to your app menu that starts the server and opens it in your browser.
+# Writes one file: ~/.local/share/applications/brain.desktop. To remove it, delete that file.
+[[ "$(uname -s)" == Linux ]] || { echo "This is for Linux. On a Mac, build Brain.app (see BUILD.md)."; exit 1; }
+SELF=$(readlink -f "$0" 2>/dev/null || echo "$0"); HERE=$(dirname "$SELF")
+DEST="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$DEST"
+F="$DEST/brain.desktop"
+[[ -e "$F" ]] && { echo "$F already exists. Delete it first if you want to reinstall."; exit 1; }
+ICON="$(cd "$HERE/.." && pwd)/public/icon.png"
+cat > "$F" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Brain
+Comment=Local notes app
+Exec="$HERE/brain"
+Icon=$ICON
+Terminal=false
+Categories=Office;Utility;
+EOF
+echo "Installed: $F"

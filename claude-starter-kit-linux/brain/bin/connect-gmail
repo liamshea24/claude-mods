@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Optional. Saves a Google app password for YOUR Gmail (macOS Keychain, or the Linux keyring via secret-tool), so Brain can read a Gmail label
+# (for example Classroom emails forwarded from a school account). The password is never printed or written to a file.
+# Usage: bin/connect-gmail you@gmail.com   (also set BRAIN_GMAIL=you@gmail.com when you start Brain)
+acct="$1"
+[[ -z "$acct" ]] && { echo "Usage: connect-gmail you@gmail.com"; exit 1; }
+if [[ "$(uname -s)" == Darwin ]]; then
+  pw=$(osascript -e 'text returned of (display dialog "Paste the Google app password for '"$acct"' (16 letters).\n(myaccount.google.com > Security > 2-Step Verification > App passwords)" default answer "" with hidden answer with title "Connect Gmail to Brain" buttons {"Cancel","Save"} default button "Save")' 2>/dev/null) || { echo "Cancelled."; exit 1; }
+else
+  command -v secret-tool >/dev/null || { echo "Install secret-tool first: sudo apt install libsecret-tools"; exit 1; }
+  echo "Paste the Google app password for $acct (16 letters; myaccount.google.com > Security > 2-Step Verification > App passwords), then press Enter. Nothing shows as you paste."
+  IFS= read -rs pw 2>/dev/null </dev/tty || IFS= read -rs pw
+  echo
+fi
+pw=${pw//[[:space:]]/}
+[[ ${#pw} -lt 16 ]] && { echo "That didn't look like a 16-letter app password, so nothing was saved."; exit 1; }
+if [[ "$(uname -s)" == Darwin ]]; then
+  security add-generic-password -U -a "$acct" -s brain-gmail-app -w "$pw" && echo "Saved."
+else
+  printf %s "$pw" | secret-tool store --label="Brain: Gmail app password" service brain-gmail-app account "$acct" && echo "Saved."
+fi
+unset pw

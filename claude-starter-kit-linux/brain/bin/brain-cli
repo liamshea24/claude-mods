@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// brain-cli: an agent-native command line for Brain (CLI-Anything style: one-shot subcommands, JSON out).
+// Lets Claude, Codex and the school routines read and update Brain without opening it.
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), BASE = `http://localhost:${process.env.BRAIN_PORT || 4810}`;
+const [cmd = 'help', ...args] = process.argv.slice(2), flag = f => args.includes(f), rest = args.filter(a => !a.startsWith('--'));
+const out = (x, human) => console.log(flag('--human') && human ? human(x) : JSON.stringify(x, null, 2));
+async function up() {
+  try { await fetch(BASE + '/api/ping', { signal: AbortSignal.timeout(800) }); return; } catch {}
+  execFileSync(path.join(HERE, 'brain-server'));
+  for (let i = 0; i < 40; i++) { try { await fetch(BASE + '/api/ping'); return; } catch { await new Promise(r => setTimeout(r, 150)); } }
+  throw new Error("Brain's server did not start (see ~/Library/Logs/brain.log on a Mac, or ~/.local/state/brain.log on Linux)");
+}
+const get = async p => { const r = await fetch(BASE + p); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
+const post = async (p, body) => {
+  const r = await fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j;
+};
+const HELP = `brain-cli <command> [--human]
+  status                 what Brain knows and how fresh it is
+  tasks [--open|--all]   school tasks (live Canvas status laid over the routines' list)
+  done <task-id>         tick a task off (pushed to the assistant at the next sync)
+  undone <task-id>       untick it
+  grades                 grades (routine check + live Canvas %)
+  search <words>         search every note
+  note <id>              read one note (ids from search, e.g. "v/Home.md")
+  new <folder/Title.md> [text...]   create a note (never overwrites)
+  refresh                drop Brain's live caches (Canvas, usage) so the next read is fresh
+  list [--folder F] [--tag T] [key=value...]   notes matching all filters (Brain's Bases)
+  garden                 orphans, notes with no out-links, broken [[links]], notes with no type
+Output is JSON unless --human is given.`;
+try {
+  if (cmd === 'help' || cmd === '--help') { console.log(HELP); process.exit(0); }
+  if (cmd === 'list' || cmd === 'garden') { // read the notes folder directly, no server needed
+    const { buildIndex, listNotes, garden } = await import('../server.js');
+    const opt = f => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
+    if (cmd === 'garden') {
+      out(garden(buildIndex()), g => Object.entries(g).map(([k, v]) => `${k} (${v.length}):\n` + v.map(x => `  ${x.title}${x.link ? ` -> [[${x.link}]]` : ''}`).join('\n')).join('\n'));
+    } else {
+      const vals = new Set([opt('--folder'), opt('--tag')]);
+      const where = Object.fromEntries(rest.filter(a => !vals.has(a) && a.includes('=')).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
+      out(listNotes(buildIndex(), { folder: opt('--folder'), tag: opt('--tag'), where }).map(n => ({ id: n.id, title: n.title, ...n.fm })),
+        x => x.map(n => `${n.title} [${n.id}]`).join('\n'));
+    }
+    process.exit(0);
+  }
+  await up();
+  if (cmd === 'status') {
+    const [s, d] = await Promise.all([get('/api/school'), get('/api/dash')]);
+    out({ canvas: s.live, classroom: s.liveClassroom, classroomEmail: s.classroomMail && { connected: s.classroomMail.connected, error: s.classroomMail.error, emails: s.classroomMail.feed?.length }, tasksOpen: s.tasks.filter(t => !t.done).length, briefUpdated: s.brief?.updated, gradesAsOf: s.grades?.asOf, usageUpdated: d.updated },
+      x => `Canvas: ${x.canvas?.connected ? (x.canvas.error || 'live') : 'not connected'} · Classroom email: ${x.classroomEmail?.connected ? (x.classroomEmail.error || `live (${x.classroomEmail.emails} emails)`) : 'not connected'} · ${x.tasksOpen} open tasks · brief ${x.briefUpdated} · grades ${x.gradesAsOf} · usage ${x.usageUpdated}`);
+  } else if (cmd === 'tasks') {
+    const s = await get('/api/school'); let t = s.tasks;
+    if (!flag('--all')) t = t.filter(x => !x.done);
+    t.sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+    out(t.map(({ id, title, cls, due, kind, done, missing, liveFrom, link }) => ({ id, title, cls, due, kind, done, missing, liveFrom, link })),
+      x => x.map(t => `${t.due || '----------'}  ${t.done ? '✓' : t.missing ? '!' : ' '} ${t.title} (${t.cls})  [${t.id}]`).join('\n'));
+  } else if (cmd === 'done' || cmd === 'undone') {
+    if (!rest[0]) throw new Error('Give a task id (see: brain-cli tasks)');
+    out(await post('/api/task-done', { id: rest[0], done: cmd === 'done' }));
+  } else if (cmd === 'grades') {
+    const s = await get('/api/school');
+    out(s.grades?.classes || [], x => x.map(g => `${g.cls}: ${g.pct}% ${g.letter || ''}${g.canvasPct != null ? ` (Canvas now ${g.canvasPct}%)` : ''}`).join('\n'));
+  } else if (cmd === 'search') {
+    out(await get('/api/search?q=' + encodeURIComponent(rest.join(' '))), x => x.map(h => `${h.title} [${h.id}]`).join('\n'));
+  } else if (cmd === 'note') {
+    out(await get('/api/note?id=' + encodeURIComponent(rest[0] || '')), x => x.body);
+  } else if (cmd === 'new') {
+    out(await post('/api/note-new', { rel: rest[0], text: rest.slice(1).join(' ') }));
+  } else if (cmd === 'refresh') {
+    out(await get('/api/refresh'));
+  } else { console.error(HELP); process.exit(2); }
+} catch (e) { console.error(JSON.stringify({ error: String(e.message || e) })); process.exit(1); }

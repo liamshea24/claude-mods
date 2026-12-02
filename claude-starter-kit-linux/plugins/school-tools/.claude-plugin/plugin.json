@@ -1,0 +1,8 @@
+{
+  "name": "school-tools",
+  "version": "0.1.0",
+  "description": "School helpers for one student: set up new classes by interview, work out what a test score does to a grade, and check that the notes and Brain are healthy.",
+  "author": { "name": "Starter Kit" },
+  "license": "MIT",
+  "keywords": ["school", "grades", "classes", "setup"]
+}
