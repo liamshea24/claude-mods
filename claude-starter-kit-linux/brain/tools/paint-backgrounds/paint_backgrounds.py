@@ -44,11 +44,28 @@ def load(path, max_edge=None):
             year = int(str(date)[:4])
     except Exception:
         pass
+    if max_edge and im.format == 'JPEG':
+        im.draft('RGB', (max_edge, max_edge))  # decode at reduced size: several times faster for big camera photos
     im = ImageOps.exif_transpose(im).convert('RGB')
     if max_edge and max(im.size) > max_edge:
         s = max_edge / max(im.size)
         im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     return cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR), year
+
+
+def shot_time(path):
+    """When the photo was taken (seconds): EXIF time if present, else the file's modified time."""
+    try:
+        raw = Image.open(path).getexif()
+        date = raw.get_ifd(0x8769).get(36867) or raw.get(306)
+        if date:
+            return dt.datetime.strptime(str(date)[:19], '%Y:%m:%d %H:%M:%S').timestamp()
+    except Exception:
+        pass
+    try:
+        return Path(path).stat().st_mtime
+    except OSError:
+        return 0.0
 
 
 def find_photos(folder):
@@ -113,7 +130,7 @@ def score(path):
     return total, f'sharp {sharp_s:.2f} exposure {expo:.2f} color {colorful:.2f} spread {spread:.2f}'
 
 
-def pick(folder, count, verbose=True):
+def pick(folder, count, min_gap=120, verbose=True):
     cands, skipped = [], []
     for f in find_photos(folder):
         s, why = score(f)
@@ -121,19 +138,19 @@ def pick(folder, count, verbose=True):
             skipped.append((f, why))
             continue
         img, _ = load(f, max_edge=200)
-        cands.append((s, f, why, dhash(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))))
+        cands.append((s, f, why, dhash(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)), shot_time(f)))
     cands.sort(key=lambda c: -c[0])
     chosen = []
-    for s, f, why, hsh in cands:  # skip near-duplicates (burst shots of one scene)
-        if all(int((hsh != c[3]).sum()) > 12 for c in chosen):
-            chosen.append((s, f, why, hsh))
+    for s, f, why, hsh, t in cands:  # one photo per moment: skip look-alikes and anything shot within min_gap seconds of a pick
+        if all(int((hsh != c[3]).sum()) > 12 and abs(t - c[4]) >= min_gap for c in chosen):
+            chosen.append((s, f, why, hsh, t))
         if len(chosen) >= count:
             break
     if verbose:
         print(f'{len(cands)} usable photos, {len(skipped)} skipped.')
         for f, why in skipped[:15]:
             print(f'  skipped {f.name}: {why}')
-        for i, (s, f, why, _) in enumerate(chosen, 1):
+        for i, (s, f, why, _h, _t) in enumerate(chosen, 1):
             print(f'{i:2d}. {s:.2f}  {f.name}   [{why}]')
     return [c[1] for c in chosen]
 
@@ -284,6 +301,7 @@ def main():
     ap.add_argument('cmd', choices=['pick', 'paint', 'all'])
     ap.add_argument('src', nargs='+')
     ap.add_argument('--count', type=int, default=12)
+    ap.add_argument('--min-gap', type=int, default=120, help='seconds: picks must be shot at least this far apart (default 120)')
     ap.add_argument('--out', default=str(DEFAULT_OUT))
     ap.add_argument('--sheet', default='')
     ap.add_argument('--place', default='')
@@ -292,7 +310,7 @@ def main():
     if a.sheet and Path(a.sheet).expanduser().resolve().parent == Path(a.out).expanduser().resolve():
         sys.exit('Save the contact sheet outside the backgrounds folder, or Brain will show it as a background.')
     if a.cmd in ('pick', 'all'):
-        files = pick(a.src[0], a.count)
+        files = pick(a.src[0], a.count, min_gap=a.min_gap)
         if a.sheet and files:
             contact_sheet(files, a.sheet)
             print(f'Contact sheet: {a.sheet}')
