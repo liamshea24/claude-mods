@@ -1,0 +1,127 @@
+/* Theme: "pit board". Loaded after style.css, so everything here wins; delete the <link> in index.html to go back to the old look.
+   Graphite panels over the painting, flag colours for status (yellow = due soon, red = past due, green = caught up),
+   a condensed bold face for the greeting and the big numbers. The galaxy graph (html.space) keeps its own black look. */
+:root {
+  --accent: #ECEDEE;
+  --gold: #ECEDEE; --gold-soft: rgba(236,237,238,.12); --gold-line: rgba(236,237,238,.5);
+  --ink: #F6F7F8; --parch: #ECEDEE; --muted: rgba(236,237,238,.74); --faint: rgba(236,237,238,.56);
+  --glass: rgba(27,30,35,.80); --glass-strong: rgba(20,22,26,.92);
+  --rim: rgba(255,255,255,.11); --hi: rgba(255,255,255,.06); --sep: rgba(255,255,255,.08);
+  --fill: rgba(255,255,255,.06); --fill-hi: rgba(255,255,255,.13);
+  --flag-yellow: #F2C230; --flag-red: #E5484D; --flag-green: #3FB950;
+  --warn: var(--flag-yellow); --warn-soft: rgba(242,194,48,.14);
+  --crit: #FF6B70; --crit-soft: rgba(229,72,77,.16);
+  --ok: var(--flag-green); --ok-soft: rgba(63,185,80,.14);
+  --serif: "Ubuntu Condensed", "Roboto Condensed", "Barlow Condensed", "Arial Narrow", "Liberation Sans Narrow", "DejaVu Sans Condensed", system-ui, sans-serif;
+  --sans: system-ui, -apple-system, "Segoe UI", "Ubuntu", "Helvetica Neue", Arial, sans-serif;
+  --r: 10px; --r-sm: 8px; --r-ctl: 6px;
+  --shadow: 0 8px 24px rgba(0,0,0,.35); --blur: blur(14px) saturate(1.1);
+  --scrim: 8,10,12;
+}
+html.space { --serif: var(--sans); }
+#bgart::after { background: linear-gradient(rgba(var(--scrim),.30), rgba(var(--scrim),.62)); }
+
+/* ---------- type ---------- */
+h1 { font: 400 46px/1 var(--serif); letter-spacing: .005em; margin: 4px 0 8px; }
+.sub { color: var(--muted); font-size: 15px; }
+.hair { display: none; }
+h2, .lbl { font: 600 14px/1.3 var(--sans); color: var(--ink); }
+.brand { font: 400 24px var(--serif); letter-spacing: .01em; }
+.brand img { border-radius: 6px; }
+.num, .num.big, b.num.big { font-family: var(--serif); }
+.num.big, b.num.big { font-size: 24px; }
+
+/* ---------- panels ---------- */
+.card { padding: 18px 20px; }
+.card h2 { padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid var(--sep); }
+.summary { background: var(--glass); border-color: var(--rim); border-left: 4px solid var(--flag-yellow); }
+.summary li { color: var(--ink); padding: 6px 0; font-size: 15px; }
+
+/* ---------- stats strip ---------- */
+.metrics { overflow: hidden; }
+.metric { padding: 16px 20px 14px; border-right: 1px solid var(--sep); border-top: 4px solid var(--fill-hi); }
+.metric span { font: 600 13px/1.3 var(--sans); color: var(--muted); }
+.metric b { font: 400 46px/1 var(--serif); margin: 8px 0 6px; letter-spacing: .005em; }
+.metric small { color: var(--faint); font-size: 12.5px; }
+.metric.warn, .metric[data-flag="warn"] { border-top-color: var(--flag-yellow); }
+.metric.crit, .metric[data-flag="crit"] { border-top-color: var(--flag-red); }
+.metric.ok,   .metric[data-flag="ok"]   { border-top-color: var(--flag-green); }
+.metric.warn b, .metric.crit b, .metric.ok b { color: var(--ink); }
+
+/* ---------- sidebar ---------- */
+.side { padding-top: 22px; }
+.side nav a { padding: 9px 12px; font-weight: 500; border-left: 3px solid transparent; border-radius: var(--r-ctl); }
+.side nav a:hover { background: var(--fill); }
+.side nav a[aria-current] { background: var(--fill-hi); color: var(--ink); box-shadow: none; border-left-color: var(--flag-yellow); font-weight: 600; }
+
+/* ---------- top bar, search ---------- */
+.top { background: linear-gradient(rgba(var(--scrim),.7), rgba(var(--scrim),0)); }
+.search input { border-radius: var(--r); background: var(--glass-strong); }
+
+/* ---------- lists ---------- */
+.list li { padding: 11px 0; }
+.bars i { background: linear-gradient(var(--flag-yellow), rgba(242,194,48,.4)); border-radius: 2px 2px 0 0; }
+.meter { height: 8px; border-radius: 4px; }
+.meter i { background: var(--ink); }
+.meter-row b { font: 400 22px var(--serif); }
+
+/* ---------- School tab ---------- */
+.s-tabs { border-radius: var(--r); padding: 3px; }
+.s-tabs button { border-radius: var(--r-sm); padding: 7px 18px; }
+.s-tabs button[aria-selected="true"] { background: var(--fill-hi); color: var(--ink); box-shadow: inset 0 -3px 0 var(--flag-yellow); font-weight: 600; }
+.s-list { border-radius: var(--r); }
+.s-row { padding: 13px 16px; border-left-width: 5px; }
+.s-row .t { font-weight: 600; font-size: 15px; }
+.s-row.late { background: var(--crit-soft); box-shadow: inset 0 0 0 1px rgba(229,72,77,.35); }
+.s-row .plan { color: var(--muted); } .s-row .plan b { color: var(--ink); }
+.s-row .due .rel { color: var(--faint); }
+.s-row input[type=checkbox] { accent-color: var(--flag-green); }
+
+main#main:focus-visible { outline: none; } /* main is focused after each page change; it is not a control, so no ring */
+
+/* ---------- controls: one height, one radius, five states (rest, hover, press, focus, disabled) ---------- */
+.btn, .chips button, .btnrow button, .actions button, .art-tools button, .newnote button, .s-tabs button {
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+.btn, .chips button, .art-tools button { border-radius: var(--r-sm); padding: 7px 13px; min-height: 34px; font-weight: 500; line-height: 1.2;
+  background: var(--fill); border: 1px solid var(--rim); color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.btn:hover, .chips button:hover, .art-tools button:hover { background: var(--fill-hi); border-color: rgba(255,255,255,.22); }
+.btn:active, .chips button:active, .art-tools button:active { transform: scale(.98); background: var(--fill); }
+.btn.primary { background: var(--ink); color: #15171a; border-color: var(--ink); font-weight: 600; }
+.btn.primary:hover { background: #fff; border-color: #fff; }
+.btn:disabled, .chips button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.chips { gap: 6px; }
+.chips button { color: var(--muted); }
+.chips button[aria-pressed="true"] { background: var(--ink); color: #15171a; border-color: var(--ink); font-weight: 600; }
+.art-tools button { background: var(--glass-strong); }
+
+/* inputs and dropdowns */
+input:not([type=checkbox]):not([type=radio]), select, textarea { transition: border-color .15s ease, box-shadow .15s ease; }
+.search input, .newnote input, .newnote select, .btnrow select { border-radius: var(--r-sm); min-height: 34px; }
+.newnote input:focus, .newnote select:focus, .btnrow select:focus, .search input:focus, .editor textarea:focus {
+  outline: none; border-color: rgba(255,255,255,.45); box-shadow: 0 0 0 3px rgba(255,255,255,.14); }
+:is(button, a, input, select, [tabindex]):focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(20,22,26,.9), 0 0 0 4px var(--flag-yellow); }
+main#main:focus-visible { box-shadow: none; }
+
+/* pills (status tags): small squares of colour, not bubbles */
+.pill { border-radius: 5px; padding: 2px 8px; font-weight: 500; }
+.pill.gold { color: var(--ink); background: var(--fill-hi); }
+
+/* tables */
+th { color: var(--faint); font-weight: 600; padding: 9px 10px; }
+tbody tr { transition: background-color .12s ease; }
+tbody tr:hover { background: var(--fill); }
+td { padding: 12px 10px; }
+
+/* panels: raise by lightening, not by shadow; one rim, one radius */
+.card, .metrics, .side, .results, .drawer { box-shadow: inset 0 1px 0 var(--hi), 0 1px 2px rgba(0,0,0,.3); }
+.drawer { border-radius: var(--r); }
+.plaque { border-radius: var(--r-sm); }
+kbd { border-radius: 4px; background: var(--fill); }
+.toast { border-radius: var(--r-sm); }
+.list li { transition: background-color .12s ease; }
+.s-row { transition: background-color .12s ease; }
+.s-row:hover:not(.late) { background: var(--fill); }
+.side nav a { transition: background-color .15s ease, color .15s ease; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .btn:active, .chips button:active { transform: none; } }

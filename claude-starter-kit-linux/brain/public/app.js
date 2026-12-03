@@ -355,8 +355,8 @@ const views = {
         <p class="sub">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · ${fullN(G.notes.length)} notes · ${fullN(G.links.length)} links</p></div>
         <div class="home-actions"><button class="btn" data-palette>Quick open <kbd>⌘K</kbd></button><button class="btn" id="hcap">Capture</button><button class="btn" id="hday">Daily note</button></div></header>
       <div class="metrics">
-        <div class="metric"><span>Due in 7 days</span><b>${week.length}</b><small>${dueNextWeek} the week after</small></div>
-        <div class="metric"><span>Past due or missing</span><b style="color:${late.length ? 'var(--crit)' : 'inherit'}">${late.length}</b><small>${late.length ? '<a href="#school">open School</a>' : 'all caught up'}</small></div>
+        <div class="metric ${week.length ? 'warn' : 'ok'}"><span>Due in 7 days</span><b>${week.length}</b><small>${dueNextWeek} the week after</small></div>
+        <div class="metric ${late.length ? 'crit' : 'ok'}"><span>Past due or missing</span><b style="color:${late.length ? 'var(--crit)' : 'inherit'}">${late.length}</b><small>${late.length ? '<a href="#school">open School</a>' : 'all caught up'}</small></div>
         <div class="metric"><span>Weekly Claude limit</span><b>${pct(u?.week)}</b><small>${esc(resetIn(u?.weekReset))}</small></div>
         <div class="metric"><span>Notes edited this week</span><b>${thisWk}</b>${delta(thisWk, lastWk, 'last week')}</div>
       </div>
