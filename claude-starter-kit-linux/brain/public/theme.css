@@ -125,3 +125,130 @@ kbd { border-radius: 4px; background: var(--fill); }
 .side nav a { transition: background-color .15s ease, color .15s ease; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .btn:active, .chips button:active { transform: none; } }
+
+/* =====================================================================
+   Apple pass: system blue accent, system status colours, frosted material,
+   large-title type, inset rounded selection, segmented control with a thumb,
+   springy 'ease-out' timing. Fonts are the system font (San Francisco on Apple devices).
+   ===================================================================== */
+:root {
+  --accent: #0A84FF; --accent-hi: #409CFF;
+  --flag-yellow: #FFD60A; --flag-red: #FF453A; --flag-green: #30D158;
+  --gold: #64A8FF; --gold-soft: rgba(10,132,255,.20); --gold-line: rgba(10,132,255,.6);
+  --ink: #FFFFFF; --parch: rgba(255,255,255,.92); --muted: rgba(235,235,245,.68); --faint: rgba(235,235,245,.5);
+  --glass: rgba(30,30,34,.62); --glass-strong: rgba(28,28,32,.80);
+  --rim: rgba(255,255,255,.10); --hi: rgba(255,255,255,.12); --sep: rgba(84,84,88,.55);
+  --fill: rgba(120,120,128,.24); --fill-hi: rgba(120,120,128,.36);
+  --warn: #FFD60A; --crit: #FF6961; --ok: #30D158;
+  --serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", Ubuntu, "Helvetica Neue", Arial, sans-serif;
+  --r: 16px; --r-sm: 12px; --r-ctl: 9px;
+  --shadow: 0 10px 30px rgba(0,0,0,.28); --blur: blur(28px) saturate(1.8);
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
+html.space { --serif: var(--sans); --gold: oklch(0.96 0.01 250); --gold-soft: oklch(0.96 0.01 250 / .12); }
+body { letter-spacing: -.011em; }
+
+/* large titles, like a Mac app's page header */
+h1 { font: 700 40px/1.05 var(--serif); letter-spacing: -.03em; margin: 6px 0 6px; }
+.brand { font: 600 19px var(--serif); letter-spacing: -.02em; }
+.metric b { font: 600 40px/1 var(--serif); letter-spacing: -.03em; }
+.num.big, b.num.big { font-weight: 600; letter-spacing: -.02em; }
+.meter-row b { font: 600 18px var(--serif); }
+h2, .lbl { font: 600 15px/1.3 var(--sans); letter-spacing: -.015em; }
+
+/* frosted material: stronger blur, brighter top edge */
+.card, .metrics, .side, .results, .drawer { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: inset 0 .5px 0 var(--hi), 0 0 0 .5px rgba(0,0,0,.4), var(--shadow); }
+.card h2 { border-bottom: 0; padding-bottom: 0; margin-bottom: 12px; }
+
+/* stats: a small status dot instead of a coloured bar */
+.metric { border-top: 0; }
+.metric span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: transparent; margin-right: 7px; vertical-align: 1px; }
+.metric.warn span::before { background: var(--flag-yellow); }
+.metric.crit span::before { background: var(--flag-red); box-shadow: 0 0 0 3px rgba(255,69,58,.22); }
+.metric.ok span::before { background: var(--flag-green); }
+.summary { border-left: 0; background: linear-gradient(180deg, rgba(10,132,255,.16), transparent 70%), var(--glass); border-color: rgba(10,132,255,.35); }
+
+/* sidebar: rounded selection that fills, like the Finder sidebar */
+.side { padding: 18px 10px 14px; }
+.side nav a { border-left: 0; border-radius: 8px; padding: 7px 12px; font-weight: 500; font-size: 14px; color: var(--parch); }
+.side nav a:hover { background: var(--fill); }
+.side nav a[aria-current] { background: var(--accent); color: #fff; font-weight: 600; }
+.side-foot { color: var(--faint); }
+
+/* buttons: blue primary, grey secondary, all pill-friendly 10px corners */
+.btn, .chips button, .art-tools button { border-radius: 10px; min-height: 32px; padding: 6px 14px; font-weight: 500; background: var(--fill); border-color: transparent; }
+.btn:hover, .chips button:hover, .art-tools button:hover { background: var(--fill-hi); border-color: transparent; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hi); border-color: var(--accent-hi); }
+.btn:active, .chips button:active, .art-tools button:active { transform: scale(.97); }
+.chips button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.art-tools button { background: var(--glass-strong); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.btn, .chips button, .art-tools button, .s-tabs button { transition-timing-function: var(--ease); }
+
+/* inputs */
+.search input, .newnote input, .newnote select, .btnrow select { border-radius: 10px; background: rgba(120,120,128,.22); border-color: transparent; }
+.search input { border-radius: 12px; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); background: rgba(60,60,67,.5); }
+.newnote input:focus, .newnote select:focus, .btnrow select:focus, .search input:focus, .editor textarea:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 4px rgba(10,132,255,.35); }
+:is(button, a, input, select, [tabindex]):focus-visible { box-shadow: 0 0 0 4px rgba(10,132,255,.55); }
+main#main:focus-visible { box-shadow: none; }
+a { color: var(--accent-hi); }
+.s-row input[type=checkbox] { accent-color: var(--accent); }
+
+/* segmented control (School tabs): grey track, a lifted thumb for the selected one */
+.s-tabs { border-radius: 10px; padding: 2px; gap: 2px; background: rgba(60,60,67,.5); border: 0; }
+.s-tabs button { border-radius: 8px; padding: 5px 16px; color: var(--parch); font-weight: 500; }
+.s-tabs button[aria-selected="true"] { background: rgba(120,120,128,.55); color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35), inset 0 .5px 0 rgba(255,255,255,.18); font-weight: 600; }
+
+/* inset grouped lists, like Settings: rounded group, hairline separators */
+.s-list { border-radius: 14px; }
+.s-row { border-left-width: 4px; padding: 12px 16px; }
+.s-row.late { box-shadow: none; background: rgba(255,69,58,.14); }
+.pill { border-radius: 999px; padding: 2px 9px; }
+.pill.gold { background: var(--gold-soft); color: var(--accent-hi); }
+.plaque, .toast, .results { border-radius: 14px; }
+kbd { border-radius: 5px; border-color: transparent; background: var(--fill); }
+
+/* one entrance on page load: content eases up once; nothing else moves on its own */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.page > * { animation: rise .42s var(--ease) both; }
+.page > *:nth-child(2) { animation-delay: .05s; } .page > *:nth-child(3) { animation-delay: .1s; } .page > *:nth-child(n+4) { animation-delay: .14s; }
+@media (prefers-reduced-motion: reduce) { .page > * { animation: none; } }
+
+/* =====================================================================
+   Car pass. Powder blue + orange racing stripes (the Gulf livery; the blue is close to Carolina blue),
+   a checkered strip, a steering-wheel icon, shift-light meters. Status colours stay the three flags.
+   ===================================================================== */
+:root { --stripe-blue: #4DA8E8; --stripe-orange: #FF7A1A; }
+/* dot only when a stat has a status */
+.metric span::before { display: none; }
+.metric.warn span::before, .metric.crit span::before, .metric.ok span::before { display: inline-block; }
+
+/* racing stripe under every page title */
+h1::after { content: ""; display: block; width: 68px; height: 5px; margin-top: 11px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--stripe-blue) 0 58%, transparent 58% 66%, var(--stripe-orange) 66% 100%); }
+.drawer h1::after { width: 44px; height: 4px; margin-top: 8px; }
+.sub { margin-top: 12px; }
+
+/* checkered strip closes the sidebar, like the finish line */
+.side::after { content: ""; display: block; height: 10px; margin: 12px 4px 0; border-radius: 3px; opacity: .8;
+  background: conic-gradient(#f4f4f4 25%, #15171a 0 50%, #f4f4f4 0 75%, #15171a 0) 0 0 / 10px 10px; }
+
+/* shift-light meters: progress shows as lit segments */
+.meter { height: 8px; background: transparent; border-radius: 0; overflow: visible; position: relative; }
+.meter::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--fill-hi) 0 6px, transparent 6px 8px); border-radius: 2px; }
+.meter i { position: relative; background: linear-gradient(90deg, var(--stripe-blue), var(--flag-yellow) 75%, var(--flag-red));
+  background-size: var(--meter-w, 100%) 100%; border-radius: 2px;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
+.meter-row .meter { height: 10px; }
+.bars i { background: linear-gradient(var(--stripe-blue), rgba(77,168,232,.35)); }
+
+/* the active nav item keeps Apple's blue; the brand mark gets the stripe colours */
+.brand img { border-radius: 7px; box-shadow: 0 0 0 .5px rgba(255,255,255,.2); }
+
+/* Second Brain (the graph page): night track. Black, white fibres, orange controls */
+html.space { --accent: #FF7A1A; --accent-hi: #FF9A4D; --gold: #FF9A4D; --gold-soft: rgba(255,122,26,.18); --gold-line: rgba(255,122,26,.6); }
+html.space .side nav a[aria-current] { background: var(--accent); color: #1a0d03; }
+html.space h1::after { background: linear-gradient(90deg, #fff 0 58%, transparent 58% 66%, var(--stripe-orange) 66% 100%); }
+html.space :is(button, a, input, select, [tabindex]):focus-visible { box-shadow: 0 0 0 4px rgba(255,122,26,.55); }

@@ -258,7 +258,7 @@ function actions(q) {
     { label: 'Random note', hint: 'Action', run: () => { const v = G.notes.filter(n => n.id.startsWith('v/')); openNote(v[Math.floor(Math.random() * v.length)].id); } },
     { label: 'Clip a web page…', hint: 'Action', run: () => clipURL(prompt('Web address to clip into 50 Wiki/Sources')?.trim()) },
     { label: 'Show orphan notes (no links in or out)', hint: 'Action', run: () => { location.hash = 'notes'; setTimeout(() => views.notes('Orphans'), 0); } },
-    go('Home', 'home'), go('Second Brain (galaxy)', 'galaxy'), go('School', 'school'), go('Projects', 'projects'), go('Claude memory', 'memory'), go('All notes', 'notes'), go('Reminders (you\'s Assistant)', 'assistant'),
+    go('Dashboard', 'home'), go('Second Brain (galaxy)', 'galaxy'), go('School', 'school'), go('Projects', 'projects'), go('Claude memory', 'memory'), go('All notes', 'notes'), go('Reminders (you\'s Assistant)', 'assistant'),
   ].filter(a => !q || fuzzy(a.label, q));
 }
 function palette() {
@@ -363,7 +363,7 @@ const views = {
       <div class="home-cols">
         <div class="col">
           <section class="card"><h2>Due soon <span class="n">${tasks.length}</span></h2><ul class="rows">
-            ${tasks.slice(0, 6).map(t => row(esc(t.title), dueBadge(t), `<span class="day">${dayName(t.due).replace(/^\w+, /, '')}</span>`)).join('') || '<li class="muted">Nothing due. Nice.</li>'}</ul>
+            ${tasks.slice(0, 6).map(t => row(esc(t.title), dueBadge(t), `<span class="day">${dayName(t.due).replace(/^\w+, /, '')}</span>`)).join('') || '<li class="muted">Clear track. Nothing due.</li>'}</ul>
             <a class="more" href="#school">All school work →</a></section>
           <section class="card"><h2>Reminders <span class="n">${rems.length}</span></h2><ul class="rows">
             ${rems.slice(0, 6).map(r => `<li><label class="rem t"><input type="checkbox" data-rem="${esc(r.raw || '')}" aria-label="Mark done: ${esc(r.text)}"><span>${inline(r.text, {})}</span></label></li>`).join('') || '<li class="muted">No reminders.</li>'}</ul>
