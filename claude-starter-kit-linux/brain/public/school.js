@@ -107,15 +107,16 @@ export function renderSchool(main, ctx) {
   }
   const plainRow = (title, meta, cls) => `<div class="s-row" style="--cc:${cls ? colorOf({ cls }) : 'var(--gold)'}"><span class="pip"><span class="dot" style="background:var(--cc)"></span></span><div class="body"><div class="t">${esc(title)}</div>${meta ? `<div class="meta">${esc(meta)}</div>` : ''}</div><span></span></div>`;
 
+  const dial = (v, max) => `<i class="dial" style="--p:${Math.max(0, Math.min(1, (+v || 0) / max)).toFixed(2)}" aria-hidden="true"></i>`;
   function header() {
     const open = tasks.filter(t => !t.done), over = open.filter(isLate).length;
     const due3 = open.filter(t => t.due && t.due >= todayStr() && t.due <= addDays(todayStr(), 2)).length;
     const nt = sortTasks(open.filter(t => isTest(t) && t.due && t.due >= todayStr()))[0];
     const stamps = [overview?.updated, grades?.updated, brief?.updated].filter(Boolean).sort(), last = stamps[stamps.length - 1];
     return `<div class="metrics s-stats">
-      <div class="metric"><span>To do</span><b>${open.length}</b></div>
-      ${over ? `<div class="metric crit"><span>Overdue</span><b style="color:var(--crit)">${over}</b></div>` : ''}
-      <div class="metric ${due3 ? 'warn' : 'ok'}"><span>Due in 3 days</span><b>${due3}</b></div>
+      <div class="metric"><span>To do</span>${dial(open.length, 15)}<b>${open.length}</b></div>
+      ${over ? `<div class="metric crit"><span>Overdue</span>${dial(over, 5)}<b style="color:var(--crit)">${over}</b></div>` : ''}
+      <div class="metric ${due3 ? 'warn' : 'ok'}"><span>Due in 3 days</span>${dial(due3, 6)}<b>${due3}</b></div>
       ${nt ? `<div class="metric"><span>${daysUntil(nt.due) === 0 ? 'Test today' : `Days to ${esc(nt.title)}`}</span><b>${daysUntil(nt.due) === 0 ? 'Today' : daysUntil(nt.due)}</b></div>` : ''}
     </div>${SCH.live?.connected && !SCH.live.error ? `<p class="fresh">● Live from Canvas, checked ${new Date(SCH.live.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Canvas status and grades come straight from Canvas</p>` : SCH.live?.error ? `<p class="fresh stale">${esc(SCH.live.error)}</p>` : '<p class="fresh">Canvas is not connected yet, so school data updates when the routines run. See the you\'s Assistant tab to connect it.</p>'}${last ? `<p class="fresh${-daysUntil(last) >= 3 ? ' stale' : ''}">Class data updated ${fmt(last)}${-daysUntil(last) >= 3 ? ` · ${-daysUntil(last)} days ago, ask Claude to "sync Brain"` : ''}</p>` : ''}`;
   }

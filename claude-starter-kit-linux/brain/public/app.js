@@ -24,6 +24,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const api = p => fetch(p).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const post = (p, body) => fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Brain could not save that.'); return j; });
+const dial = (v, max) => `<i class="dial" style="--p:${Math.max(0, Math.min(1, (+v || 0) / max)).toFixed(2)}" aria-hidden="true"></i>`;
 const pct = n => n == null ? '–' : Math.round(n) + '%';
 const meter = (v, max = 100, label = pct(v)) => `<span class="meter-row"><span class="meter"><i style="width:${Math.max(0, Math.min(100, (v || 0) / max * 100))}%"></i></span><b>${label}</b></span>`;
 const daysTo = d => Math.round((new Date(d + 'T12:00') - new Date(today() + 'T12:00')) / DAY);
@@ -355,10 +356,10 @@ const views = {
         <p class="sub">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · ${fullN(G.notes.length)} notes · ${fullN(G.links.length)} links</p></div>
         <div class="home-actions"><button class="btn" data-palette>Quick open <kbd>⌘K</kbd></button><button class="btn" id="hcap">Capture</button><button class="btn" id="hday">Daily note</button></div></header>
       <div class="metrics">
-        <div class="metric ${week.length ? 'warn' : 'ok'}"><span>Due in 7 days</span><b>${week.length}</b><small>${dueNextWeek} the week after</small></div>
-        <div class="metric ${late.length ? 'crit' : 'ok'}"><span>Past due or missing</span><b style="color:${late.length ? 'var(--crit)' : 'inherit'}">${late.length}</b><small>${late.length ? '<a href="#school">open School</a>' : 'all caught up'}</small></div>
-        <div class="metric"><span>Weekly Claude limit</span><b>${pct(u?.week)}</b><small>${esc(resetIn(u?.weekReset))}</small></div>
-        <div class="metric"><span>Notes edited this week</span><b>${thisWk}</b>${delta(thisWk, lastWk, 'last week')}</div>
+        <div class="metric ${week.length ? 'warn' : 'ok'}"><span>Due in 7 days</span>${dial(week.length, 10)}<b>${week.length}</b><small>${dueNextWeek} the week after</small></div>
+        <div class="metric ${late.length ? 'crit' : 'ok'}"><span>Past due or missing</span>${dial(late.length, 5)}<b style="color:${late.length ? 'var(--crit)' : 'inherit'}">${late.length}</b><small>${late.length ? '<a href="#school">open School</a>' : 'all caught up'}</small></div>
+        <div class="metric"><span>Weekly Claude limit</span>${dial(u?.week, 100)}<b>${pct(u?.week)}</b><small>${esc(resetIn(u?.weekReset))}</small></div>
+        <div class="metric"><span>Notes edited this week</span>${dial(thisWk, 50)}<b>${thisWk}</b>${delta(thisWk, lastWk, 'last week')}</div>
       </div>
       <div class="home-cols">
         <div class="col">
@@ -569,6 +570,7 @@ function route() {
   view = v;
   document.querySelectorAll('.side nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.view === v));
   if (v === 'galaxy') document.querySelector('.side nav a[data-view=galaxy]').setAttribute('aria-current', 'page');
+  { const links = [...document.querySelectorAll('.side nav a')], i = links.findIndex(l => l.hasAttribute('aria-current')), g = document.getElementById('gear'); if (g && i >= 0) g.innerHTML = `<b>${i + 1}</b><span>${esc(links[i].textContent)}</span>`; }
   views[v]();
   if (v !== 'galaxy') main.focus({ preventScroll: true });
 }

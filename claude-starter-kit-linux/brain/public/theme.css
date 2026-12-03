@@ -252,3 +252,50 @@ html.space { --accent: #FF7A1A; --accent-hi: #FF9A4D; --gold: #FF9A4D; --gold-so
 html.space .side nav a[aria-current] { background: var(--accent); color: #1a0d03; }
 html.space h1::after { background: linear-gradient(90deg, #fff 0 58%, transparent 58% 66%, var(--stripe-orange) 66% 100%); }
 html.space :is(button, a, input, select, [tabindex]):focus-visible { box-shadow: 0 0 0 4px rgba(255,122,26,.55); }
+
+/* =====================================================================
+   Car pass 2: an instrument cluster. Real dials with needles, a gear display that shows which page you are on,
+   a check-engine light for past-due work, carbon-fibre panels, an engine-start button.
+   ===================================================================== */
+/* carbon-fibre twill on every panel (over the frosted glass) */
+.card, .metrics, .side, .results, .drawer, .s-list {
+  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px);
+  background-color: var(--glass); }
+.summary { background-image: linear-gradient(180deg, rgba(10,132,255,.16), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px); }
+
+/* dials */
+.metric { position: relative; }
+.metric:has(.dial) { padding-right: 90px; }
+.dial { --lit: var(--stripe-blue); position: absolute; right: 16px; top: 16px; width: 64px; height: 64px; border-radius: 50%;
+  background: radial-gradient(circle, #0a0b0e 0 53%, transparent 54%), conic-gradient(from 225deg, var(--lit) 0 calc(var(--p) * 270deg), rgba(255,255,255,.13) 0 270deg, transparent 0);
+  box-shadow: 0 0 0 2px #c9ced4, 0 0 0 3px #3d4045, 0 2px 8px rgba(0,0,0,.5); }
+.metric.warn .dial { --lit: var(--flag-yellow); } .metric.crit .dial { --lit: var(--flag-red); } .metric.ok .dial { --lit: var(--flag-green); }
+.dial::before { content: ""; position: absolute; inset: 0; border-radius: 50%;   /* tick marks around the arc */
+  background: repeating-conic-gradient(from 225deg, rgba(255,255,255,.55) 0 1.2deg, transparent 1.2deg 27deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 56%, #000 57% 62%, transparent 63%); mask: radial-gradient(circle, transparent 0 56%, #000 57% 62%, transparent 63%);
+  clip-path: polygon(50% 50%, 0 100%, 0 0, 100% 0, 100% 100%); }
+.dial::after { content: ""; position: absolute; left: 50%; bottom: 50%; width: 3px; height: 23px; margin-left: -1.5px; border-radius: 2px 2px 0 0;
+  background: linear-gradient(var(--stripe-orange), #ff3d00); transform-origin: 50% 100%; transform: rotate(calc(var(--p) * 270deg - 135deg));
+  transition: transform .9s var(--ease); box-shadow: 0 0 6px rgba(255,122,26,.7); }
+@keyframes sweep { from { transform: rotate(-135deg); } }
+.dial::after { animation: sweep .9s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { .dial::after { animation: none; transition: none; } }
+
+/* check-engine light: past-due work lights it; yellow = due soon; green = ready */
+.metric.crit span::before { content: ""; width: 17px; height: 17px; margin-right: 7px; vertical-align: -3px; border-radius: 0; background: var(--flag-red); box-shadow: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M3%2010h2V8h3V6h4V4h3v2h2v2h2v2h2v6h-2v2h-3l-2%202H9l-2-2H5v-3H3z%27%20fill%3D%27black%27/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M3%2010h2V8h3V6h4V4h3v2h2v2h2v2h2v6h-2v2h-3l-2%202H9l-2-2H5v-3H3z%27%20fill%3D%27black%27/%3E%3C/svg%3E") center / contain no-repeat; }
+.metric.warn span::before { width: 9px; height: 9px; box-shadow: 0 0 8px rgba(255,214,10,.8); }
+.metric.ok span::before { box-shadow: 0 0 8px rgba(48,209,88,.7); }
+
+/* gear display: which page you are on, like the D2 in the instrument panel */
+.gear { margin: auto 4px 0; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: #08090b; box-shadow: inset 0 1px 6px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.1); }
+.gear b { font: 700 28px/1 ui-monospace, "DejaVu Sans Mono", Menlo, monospace; color: var(--stripe-orange); text-shadow: 0 0 10px rgba(255,122,26,.75); min-width: 18px; text-align: center; }
+.gear span { color: var(--muted); font-size: 12.5px; line-height: 1.2; }
+.gear:empty { display: none; }
+.side-foot { margin-top: 10px; }
+html.space .gear b { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.6); }
+
+/* engine-start button: red LED ring */
+.side-quick { position: relative; padding-left: 38px; }
+.side-quick::before { content: ""; position: absolute; left: 12px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%;
+  background: radial-gradient(circle, #2a0a0a 0 38%, transparent 40%), #1b1c1f; box-shadow: 0 0 0 2px #c9ced4, 0 0 0 3px #3d4045, inset 0 0 0 2px #FF453A, 0 0 8px rgba(255,69,58,.8); }
