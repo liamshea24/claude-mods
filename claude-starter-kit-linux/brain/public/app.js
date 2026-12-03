@@ -407,6 +407,7 @@ const views = {
         <section class="g-text">
           <h1>Happy ${day}, ${OWNER}</h1>
           <p class="g-since">${last ? `Last visit ${ago(last)}` : `${G.notes.length} notes, ${G.links.length} links`}</p>
+          <div class="g-gauges"><figure>${dial(G.notes.length, Math.max(100, Math.ceil(G.notes.length / 50) * 50))}<figcaption>${G.notes.length} notes</figcaption></figure><figure>${dial(G.links.length, Math.max(200, Math.ceil(G.links.length / 100) * 100))}<figcaption>${G.links.length} links</figcaption></figure></div>
           <div class="g-live-top"></div>
           <p class="g-label">Coming up</p>
           <ul class="g-up"></ul>

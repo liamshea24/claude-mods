@@ -299,3 +299,35 @@ html.space .gear b { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.6); }
 .side-quick { position: relative; padding-left: 38px; }
 .side-quick::before { content: ""; position: absolute; left: 12px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%;
   background: radial-gradient(circle, #2a0a0a 0 38%, transparent 40%), #1b1c1f; box-shadow: 0 0 0 2px #c9ced4, 0 0 0 3px #3d4045, inset 0 0 0 2px #FF453A, 0 0 8px rgba(255,69,58,.8); }
+
+/* =====================================================================
+   Second Brain = a long-exposure night road. Notes far away glow tail-light red, near ones headlight white
+   (shader colours in galaxies/mycelium.js). The page chrome is the car's centre console.
+   ===================================================================== */
+.galaxy { background: radial-gradient(ellipse 70% 22% at 50% 108%, rgba(255,90,30,.20), transparent 70%), radial-gradient(ellipse 80% 70% at 55% 45%, #15171b, #000 72%); }
+/* top-left readout: an LCD, not plain text */
+.g-brand b { font: 700 16px var(--sans); letter-spacing: -.02em; }
+.g-brand small { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 3px 8px; border-radius: 6px; background: #08090b; box-shadow: inset 0 1px 4px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.1);
+  font: 600 12px ui-monospace, "DejaVu Sans Mono", Menlo, monospace; color: var(--stripe-orange); text-shadow: 0 0 8px rgba(255,122,26,.7); }
+/* intro text sits on a console panel */
+.g-text { padding: 20px 22px 18px; border-radius: var(--r); background-color: rgba(18,19,22,.72); border: 1px solid var(--rim); box-shadow: inset 0 .5px 0 var(--hi), var(--shadow);
+  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.2) 0 2px, transparent 2px 4px);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.g-text h1 { font: 700 28px/1.1 var(--sans); }
+.g-up span { color: var(--stripe-orange); font-family: ui-monospace, "DejaVu Sans Mono", Menlo, monospace; }
+/* dash buttons: chrome-rimmed, orange LED on hover */
+.g-pill, .g-controls { background: rgba(18,19,22,.82); border-radius: 12px; box-shadow: 0 0 0 .5px rgba(0,0,0,.6), inset 0 .5px 0 var(--hi), var(--shadow); }
+.g-pill { padding: 9px 18px; font-weight: 500; transition: border-color .15s ease, box-shadow .15s ease, transform .12s ease; }
+.g-pill:hover { border-color: var(--stripe-orange); background: rgba(28,29,33,.9); box-shadow: 0 0 12px rgba(255,122,26,.35), inset 0 .5px 0 var(--hi); }
+.g-pill:active { transform: scale(.97); } .g-home:active { transform: translateX(-50%) scale(.97); }
+.g-controls button { border-radius: 50%; width: 36px; height: 36px; box-shadow: 0 0 0 1px rgba(255,255,255,.14); margin: 0 3px; }
+.g-controls button:hover { box-shadow: 0 0 0 1px var(--stripe-orange), 0 0 10px rgba(255,122,26,.35); background: var(--fill); color: #fff; }
+.g-views button { border-radius: 18px; width: auto; }
+.g-controls { gap: 2px; padding: 4px 3px; }
+.g-links a { color: var(--stripe-orange); }
+/* two gauges on the Second Brain panel: how many notes and links, against the next round number */
+.g-gauges { display: flex; gap: 22px; margin: 4px 0 18px; }
+.g-gauges figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.g-gauges .dial { position: relative; right: auto; top: auto; --lit: var(--stripe-orange); }
+.g-gauges figcaption { font: 600 12px ui-monospace, "DejaVu Sans Mono", Menlo, monospace; color: var(--muted); }
+.galaxy.focused .g-gauges { display: none; }
