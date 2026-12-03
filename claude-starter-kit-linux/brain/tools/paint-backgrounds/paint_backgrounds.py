@@ -132,7 +132,10 @@ def score(path):
 
 def pick(folder, count, min_gap=120, verbose=True):
     cands, skipped = [], []
-    for f in find_photos(folder):
+    files = find_photos(folder)
+    for i, f in enumerate(files):
+        if verbose and i and i % 25 == 0:
+            print(f'  looked at {i} of {len(files)} photos...', file=sys.stderr, flush=True)
         s, why = score(f)
         if s is None:
             skipped.append((f, why))
