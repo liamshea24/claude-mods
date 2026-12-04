@@ -6,8 +6,13 @@ if [[ "$(uname -s)" == Darwin ]]; then
 else
   command -v secret-tool >/dev/null || { echo "Install secret-tool first: sudo apt install libsecret-tools"; exit 1; }
   echo "Paste your Canvas access token (Canvas > Account > Settings > New Access Token), then press Enter. Nothing shows as you paste."
-  IFS= read -rs tok 2>/dev/null </dev/tty || IFS= read -rs tok
-  echo
+  while IFS= read -rs -t 0.3 _ 2>/dev/null </dev/tty; do :; done   # drop a stray Enter left over from pasting the command
+  for try in 1 2 3; do
+    IFS= read -rs tok 2>/dev/null </dev/tty || IFS= read -rs tok
+    echo
+    [[ -n "${tok//[[:space:]]/}" ]] && break
+    [[ $try -lt 3 ]] && echo "Nothing came through. Paste the token (Ctrl+Shift+V or right-click > Paste), then press Enter."
+  done
 fi
 tok=${tok//[[:space:]]/}
 [[ -z "$tok" ]] && { echo "Nothing was pasted, so nothing was saved."; exit 1; }
