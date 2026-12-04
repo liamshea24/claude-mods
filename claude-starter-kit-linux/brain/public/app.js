@@ -317,6 +317,19 @@ function dueBadge(t) {
   const d = Math.round((new Date(t.due + 'T12:00') - new Date(today() + 'T12:00')) / DAY);
   return d < 0 ? '<span class="pill bad">Past due</span>' : d === 0 ? '<span class="pill warn">Today</span>' : d === 1 ? '<span class="pill warn">Tomorrow</span>' : `<span class="pill">${d} days</span>`;
 }
+// "Next up": the one thing to do next, with a big dial that fills as the deadline gets closer (red once it is past due).
+function heroHTML(tasks, late) {
+  const next = late[0] || tasks[0];
+  if (!next) return `<section class="hero clear"><div class="hero-main"><p class="hero-k">Next up</p><h2 class="hero-t">Clear track</h2><p class="hero-m">Nothing is due. A good time to get ahead or review notes.</p></div><div class="dial xl ok" style="--p:1" aria-hidden="true"><span class="dial-n">0</span><span class="dial-u">due</span></div></section>`;
+  const d = Math.round((new Date(next.due + 'T12:00') - new Date(today() + 'T12:00')) / DAY), isLate = next.missing || d < 0;
+  const big = isLate ? 'Late' : d === 0 ? 'Today' : d === 1 ? '1' : String(d), unit = isLate ? 'past due' : d === 0 ? 'due' : d === 1 ? 'day left' : 'days left';
+  const p = isLate ? 1 : Math.max(0.05, 1 - Math.min(d, 7) / 7).toFixed(2), flag = isLate ? 'crit' : d <= 1 ? 'warn' : '';
+  const rest = tasks.filter(t => t !== next).slice(0, 3);
+  return `<section class="hero ${flag}"><div class="hero-main"><p class="hero-k">${isLate ? 'Catch up on' : 'Next up'}</p><h2 class="hero-t">${esc(next.title)}</h2>
+    <p class="hero-m">${next.cls ? esc(next.cls) + ' · ' : ''}${isLate ? 'was due ' : 'due '}${dayName(next.due)}</p>
+    ${rest.length ? `<ul class="hero-then">${rest.map(t => `<li><span class="day">${dayName(t.due).replace(/^\w+, /, '')}</span><span class="t">${esc(t.title)}</span></li>`).join('')}</ul>` : ''}</div>
+    <div class="dial xl ${flag}" style="--p:${p}" aria-hidden="true"><span class="dial-n">${big}</span><span class="dial-u">${unit}</span></div></section>`;
+}
 function usageNumbers(n = 30) {
   const u = D.usage; if (!u) return null;
   const f = u.dayFields || [], tot = row => ['in', 'out', 'cr', 'cw'].reduce((s, k) => s + (row?.[f.indexOf(k)] || 0), 0);
@@ -355,6 +368,7 @@ const views = {
       <header class="home-head"><div><h1>${greeting()}, ${OWNER}.</h1>
         <p class="sub">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · ${fullN(G.notes.length)} notes · ${fullN(G.links.length)} links</p></div>
         <div class="home-actions"><button class="btn" data-palette>Quick open <kbd>⌘K</kbd></button><button class="btn" id="hcap">Capture</button><button class="btn" id="hday">Daily note</button></div></header>
+      ${heroHTML(tasks, late)}
       <div class="metrics">
         <div class="metric ${week.length ? 'warn' : 'ok'}"><span>Due in 7 days</span>${dial(week.length, 10)}<b>${week.length}</b><small>${dueNextWeek} the week after</small></div>
         <div class="metric ${late.length ? 'crit' : 'ok'}"><span>Past due or missing</span>${dial(late.length, 5)}<b style="color:${late.length ? 'var(--crit)' : 'inherit'}">${late.length}</b><small>${late.length ? '<a href="#school">open School</a>' : 'all caught up'}</small></div>
@@ -573,8 +587,26 @@ function route() {
   if (v === 'galaxy') document.querySelector('.side nav a[data-view=galaxy]').setAttribute('aria-current', 'page');
   { const links = [...document.querySelectorAll('.side nav a')], i = links.findIndex(l => l.hasAttribute('aria-current')), g = document.getElementById('gear'); if (g && i >= 0) g.innerHTML = `<b>${i + 1}</b><span>${esc(links[i].textContent)}</span>`; }
   views[v]();
+  animateNumbers(main);
   if (v !== 'galaxy') main.focus({ preventScroll: true });
 }
+
+// ---------- polish: numbers count up once when a page opens; cards get a soft spotlight that follows the pointer ----------
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animateNumbers(root) {
+  if (REDUCED) return;
+  root.querySelectorAll('.metric b, .dial-n').forEach(el => {
+    const m = el.textContent.trim().match(/^(\d+)(%?)$/); if (!m) return;
+    const to = +m[1]; if (to < 2) return;
+    const t0 = performance.now(), dur = 750;
+    const tick = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e) + m[2]; if (k < 1) requestAnimationFrame(tick); };
+    el.textContent = '0' + m[2]; requestAnimationFrame(tick);
+  });
+}
+if (!REDUCED) addEventListener('pointermove', e => {
+  const c = e.target.closest?.('.card, .hero, .metrics'); if (!c) return;
+  const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+}, { passive: true });
 
 async function boot() {
   try {

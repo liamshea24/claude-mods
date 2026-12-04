@@ -331,3 +331,76 @@ html.space .gear b { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.6); }
 .g-gauges .dial { position: relative; right: auto; top: auto; --lit: var(--stripe-orange); }
 .g-gauges figcaption { font: 600 12px ui-monospace, "DejaVu Sans Mono", Menlo, monospace; color: var(--muted); }
 .galaxy.focused .g-gauges { display: none; }
+
+/* =====================================================================
+   Dashboard hero: the next thing due, with a big dial. Calmer stats strip underneath.
+   ===================================================================== */
+.hero { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 26px 30px; margin-bottom: 16px; border-radius: var(--r);
+  background-color: var(--glass); border: 1px solid var(--rim); box-shadow: inset 0 .5px 0 var(--hi), 0 0 0 .5px rgba(0,0,0,.4), var(--shadow);
+  background-image: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(10,132,255,.20), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.hero.warn { background-image: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(255,214,10,.20), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px); }
+.hero.crit { background-image: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(255,69,58,.26), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px); }
+.hero.clear { background-image: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(48,209,88,.18), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px); }
+.hero-main { min-width: 0; flex: 1; }
+.hero-k { margin: 0 0 6px; font: 600 14px var(--sans); color: var(--muted); }
+.hero-t { margin: 0 0 8px; font: 700 34px/1.08 var(--serif); letter-spacing: -.03em; color: var(--ink); display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
+.hero-m { margin: 0; font-size: 15px; color: var(--muted); }
+.hero-then { list-style: none; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--sep); display: grid; gap: 6px; max-width: 460px; }
+.hero-then li { display: flex; gap: 12px; font-size: 13.5px; color: var(--parch); min-width: 0; }
+.hero-then .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the big dial: same instrument as the small ones, with the number set in the face */
+.dial.xl { position: relative; right: auto; top: auto; flex: none; width: 168px; height: 168px; box-shadow: 0 0 0 3px #c9ced4, 0 0 0 5px #3d4045, 0 6px 20px rgba(0,0,0,.55); }
+.dial.xl::after { height: 62px; width: 4px; margin-left: -2px; }
+.dial.xl::before { background: repeating-conic-gradient(from 225deg, rgba(255,255,255,.6) 0 1.4deg, transparent 1.4deg 13.5deg); }
+.dial.xl.warn { --lit: var(--flag-yellow); } .dial.xl.crit { --lit: var(--flag-red); } .dial.xl.ok { --lit: var(--flag-green); }
+.dial-n { position: absolute; left: 0; right: 0; bottom: 19%; text-align: center; font: 700 30px/1 var(--serif); letter-spacing: -.03em; color: #fff; text-shadow: 0 0 12px rgba(255,255,255,.25); }
+.dial-u { position: absolute; left: 0; right: 0; bottom: 11%; text-align: center; font: 600 11px/1 var(--sans); color: var(--muted); }
+.dial.xl .dial-n + .dial-u { }
+
+/* stats strip: quieter, since the hero now carries the headline */
+.metrics { margin-bottom: 16px; }
+.metric b { font-size: 34px; }
+.metric span { font-size: 12.5px; }
+.metric:has(.dial) { padding-right: 84px; }
+.metric small { font-size: 12.5px; }
+@media (max-width: 760px) { .hero { flex-direction: column-reverse; align-items: flex-start; padding: 22px; } .hero-t { font-size: 28px; } }
+
+/* =====================================================================
+   Professional finish: spotlight cards, a one-time shine on the greeting, tidy type, quiet scrollbars,
+   a glass top bar. (Effects in the spirit of the React Bits library, written in plain CSS/JS: Brain has no React.)
+   ===================================================================== */
+html { scroll-behavior: smooth; }
+body { font-feature-settings: "cv11", "ss01", "tnum" 0; text-rendering: optimizeLegibility; }
+h1, h2, .hero-t { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+::selection { background: rgba(10,132,255,.45); color: #fff; }
+* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+
+/* spotlight: a soft light follows the pointer across a card */
+.card, .hero, .metrics { position: relative; }
+.card::before, .hero::before, .metrics::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s ease;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.10), transparent 70%); }
+.card:hover::before, .hero:hover::before, .metrics:hover::before { opacity: 1; }
+.hero > *, .card > *, .metrics > * { position: relative; }
+
+/* the greeting: one slow shine across the text when the page opens */
+.home-head h1 { background: linear-gradient(105deg, transparent 38%, #8cc4ff 50%, transparent 62%) 120% 0 / 260% 100% no-repeat, linear-gradient(#fff, #fff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  animation: shine 2.2s cubic-bezier(.2,.8,.2,1) .25s 1 forwards; }
+@keyframes shine { to { background-position: -60% 0; } }
+.home-head h1::after { -webkit-text-fill-color: initial; }
+
+/* top bar: frosted strip that stays put while the page scrolls under it */
+.top { background: linear-gradient(rgba(var(--scrim),.78), rgba(var(--scrim),.0)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+
+/* consistent rhythm: 8px grid for page padding and gaps */
+.page { padding: 8px 32px 64px; max-width: 1240px; }
+.home-cols, .grid { gap: 16px; }
+.card h2 { font-size: 15px; }
+.rows li { padding: 9px 0; font-size: 14px; }
+.more { font-weight: 500; }
+.more:hover { text-decoration: none; opacity: .8; }
+
+@media (prefers-reduced-motion: reduce) { .home-head h1 { animation: none; background-position: -60% 0; } .card::before, .hero::before, .metrics::before { display: none; } html { scroll-behavior: auto; } }
