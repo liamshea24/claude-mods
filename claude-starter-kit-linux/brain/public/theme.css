@@ -624,3 +624,34 @@ h1 { font: 600 36px/1.1 var(--sans); letter-spacing: -.028em; font-style: normal
 .rows .day, .hero-then .day { font-weight: 500; letter-spacing: 0; }
 kbd { font-family: var(--sans); font-weight: 500; letter-spacing: 0; }
 .plaque { font-style: normal; }
+
+/* =====================================================================
+   Liquid Glass. Panels and buttons carry a React Bits GlassSurface layer (rb-gl): bent backdrop, bright rim, soft sheen.
+   Anything that shows up later (palette, drawers, dialogs) gets the same look in plain CSS.
+   ===================================================================== */
+:root { color-scheme: dark; }
+.rb-card, .rb-card.hero, .rb-card.metrics, .rb-card.summary, .side.rb-side {
+  background-color: rgba(8,8,10,.20); background-image: none; border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.rb-gl { position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; display: block; }
+.rb-g { position: relative; isolation: isolate; }
+.btn.rb-g, .chips button.rb-g, .s-tabs button.rb-g, .wk.rb-g, .top .search.rb-g, #artbtn.rb-g, .side-quick.rb-g {
+  background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.btn.rb-g.primary, .chips button.rb-g[aria-pressed="true"] { background: rgba(255,255,255,.88); color: #0b0b0c; text-shadow: none; }
+.top .search.rb-g input { background: transparent; border-color: transparent; box-shadow: none; }
+.side.rb-side nav a[aria-current] { background: rgba(255,255,255,.17); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.25);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6); backdrop-filter: blur(10px) saturate(1.6); }
+.side nav a[aria-current] { background: rgba(255,255,255,.17); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.14); }
+.side nav a:hover:not([aria-current]) { background: rgba(255,255,255,.08); }
+
+/* the same look in CSS, for what appears on demand */
+.drawer, .results, .plaque, dialog, .pill, .rows .badge, .wk:not(.rb-g) {
+  background-color: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 0 16px rgba(255,255,255,.05), 0 14px 40px rgba(0,0,0,.4); }
+
+/* text on glass: bright, soft shadow under it, quiet secondary text */
+h1, h2, .hero-t, .metric b, .rows .t, .side nav a { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.28); }
+.sub, .hero-m, .metric small, .rows .m, .muted { color: rgba(255,255,255,.62); }
+.btn, .chips button { color: #fff; }
+.side.rb-g { position: sticky; }

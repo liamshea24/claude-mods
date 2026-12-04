@@ -4,5 +4,5 @@
 
     cd brain/build/reactbits && npm install && npm run build
 
-`src/components/` holds the unmodified React Bits components (SpotlightCard, Magnet, ClickSpark, CountUp, ShinyText) as downloaded from `https://reactbits.dev/r/<Name>-JS-CSS.json`.
+`src/components/` holds the unmodified React Bits components (SpotlightCard, Magnet, ClickSpark, CountUp, ShinyText, DitherVeil, GlassSurface) as downloaded from `https://reactbits.dev/r/<Name>-JS-CSS.json`.
 `src/entry.jsx` is Brain's own glue: it mounts them onto Brain's existing pages.
