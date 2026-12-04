@@ -384,11 +384,17 @@ p, li { text-wrap: pretty; }
   background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.10), transparent 70%); }
 .card:hover::before, .hero:hover::before, .metrics:hover::before { opacity: 1; }
 .hero > *, .card > *, .metrics > * { position: relative; }
+/* React Bits SpotlightCard takes over the light, so the plain-CSS spotlight above is switched off and its layers stay absolute */
+.rb-card::before { display: none; }
+.rb-card > [class^="spotlight-card__"] { position: absolute; }
+.rb-card { overflow: hidden; }
 
 /* the greeting: one slow shine across the text when the page opens */
 .home-head h1 { background: linear-gradient(105deg, transparent 38%, #8cc4ff 50%, transparent 62%) 120% 0 / 260% 100% no-repeat, linear-gradient(#fff, #fff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
   animation: shine 2.2s cubic-bezier(.2,.8,.2,1) .25s 1 forwards; }
 @keyframes shine { to { background-position: -60% 0; } }
+.home-head h1.rb { background: none; -webkit-background-clip: border-box; background-clip: border-box; animation: none; -webkit-text-fill-color: initial; color: inherit; }
+.home-head h1.rb .shiny-text { font: inherit; letter-spacing: inherit; }
 .home-head h1::after { -webkit-text-fill-color: initial; }
 
 /* top bar: frosted strip that stays put while the page scrolls under it */
@@ -482,3 +488,6 @@ p, li { text-wrap: pretty; }
 .side-quick { --sb-fill: #23262b; }
 @keyframes orbit { to { --ang: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .btn.primary, .side-quick { animation: none; } .sw { animation: none; } }
+
+/* React Bits CountUp draws its digits in spans of its own: keep them in the surrounding number's style */
+.metric b span, .gauge .dial-n span { font: inherit; letter-spacing: inherit; color: inherit; }

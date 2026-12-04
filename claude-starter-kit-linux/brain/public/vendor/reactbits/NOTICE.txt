@@ -1,0 +1,5 @@
+rb.js and rb.css bundle components from React Bits (https://reactbits.dev, https://github.com/DavidHDev/react-bits):
+SpotlightCard, Magnet, ClickSpark, CountUp, ShinyText. Copyright (c) 2026 David Haz.
+Licensed under the MIT License + Commons Clause License Condition v1.0, which allows use as part of an application or website.
+Full text: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
+Also bundled: React and ReactDOM 18 (MIT, Meta), motion 12 (MIT).

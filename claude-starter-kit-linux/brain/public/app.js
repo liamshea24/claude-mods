@@ -596,8 +596,9 @@ function route() {
   document.querySelectorAll('.side nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.view === v));
   if (v === 'galaxy') document.querySelector('.side nav a[data-view=galaxy]').setAttribute('aria-current', 'page');
   { const links = [...document.querySelectorAll('.side nav a')], i = links.findIndex(l => l.hasAttribute('aria-current')), g = document.getElementById('gear'); if (g && i >= 0) g.innerHTML = `<b>${i + 1}</b><span>${esc(links[i].textContent)}</span>`; }
+  window.ReactBits?.markFresh();
   views[v]();
-  animateNumbers(main);
+  if (!window.ReactBits) animateNumbers(main);
   splitReveal(main);
   if (v !== 'galaxy') main.focus({ preventScroll: true });
 }
@@ -629,6 +630,7 @@ async function boot() {
   }
   $('#sync').textContent = D.updated ? `Assistant data from ${ago(Date.parse(D.updated))}` : '';
   api('/api/art').then(a => { ART = a; showArt(); }).catch(() => {});
+  window.ReactBits?.watch(main); window.ReactBits?.sparkLayer();
   addEventListener('hashchange', route); route();
   setTimeout(refreshData, 20e3); setInterval(refreshData, 60e3); // the server refreshes Canvas, Gmail and usage in the background
   addEventListener('focus', refreshData);

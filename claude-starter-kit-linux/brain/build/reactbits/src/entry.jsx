@@ -1,0 +1,110 @@
+// Mounts real React Bits components (https://reactbits.dev) on Brain's plain-DOM pages.
+// Brain draws pages with innerHTML and binds handlers on those nodes, so every component here ADOPTS the existing nodes
+// (moves them inside the React tree) instead of re-creating them. Handlers, ids and later $() lookups keep working.
+import React, { useLayoutEffect, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import SpotlightCard from './components/SpotlightCard.jsx';
+import Magnet from './components/Magnet.jsx';
+import ClickSpark from './components/ClickSpark.jsx';
+import CountUp from './components/CountUp.jsx';
+import ShinyText from './components/ShinyText.jsx';
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const roots = new Set();
+
+// Renders a holder that moves the given DOM nodes inside itself.
+function Adopt({ nodes, as: Tag = 'div' }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => { const h = ref.current; nodes.forEach(n => h.appendChild(n)); }, [nodes]);
+  return <Tag ref={ref} style={{ display: 'contents' }} />;
+}
+
+function mount(host, element) {
+  const root = createRoot(host);
+  flushSync(() => root.render(element));
+  roots.add({ root, host });
+}
+
+// A host that takes the place of `el` in the page without affecting layout.
+function takePlace(el) {
+  const host = document.createElement('div');
+  host.style.display = 'contents'; host.dataset.rb = '1';
+  el.replaceWith(host);
+  return host;
+}
+
+const attrsOf = el => { const s = {}; if (el.getAttribute('style')) el.getAttribute('style').split(';').forEach(p => { const i = p.indexOf(':'); if (i > 0) s[p.slice(0, i).trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = p.slice(i + 1).trim(); }); return s; };
+
+function sweep() {
+  roots.forEach(r => { if (!r.host.isConnected) { roots.delete(r); queueMicrotask(() => r.root.unmount()); } });
+}
+
+function cards(scope) {
+  scope.querySelectorAll('.card, .hero, .metrics').forEach(el => {
+    if (el.dataset.rbDone) return;
+    const host = takePlace(el);
+    const nodes = [...el.childNodes], cls = el.className, id = el.id, style = attrsOf(el), hidden = el.hidden;
+    const props = {};
+    if (id) props.id = id;
+    if (hidden) props.hidden = true;
+    mount(host, <SpotlightCard className={`${cls} rb-card`} style={{ '--spotlight-card-border': 'transparent', ...style }} {...props}
+      theme="dark" spotlightColor="#4DA8E8" intensity={0.16} spotlightSize={260} borderGlow={0.7} softness={0.8} proximity={60} flare={!calm}>
+      <Adopt nodes={nodes} />
+    </SpotlightCard>);
+  });
+}
+
+function magnets(scope) {
+  if (calm || !fine) return;
+  scope.querySelectorAll('.home-actions .btn, .actions .btn, .chips button').forEach(btn => {
+    if (btn.closest('[data-rb-magnet]')) return;
+    const host = takePlace(btn); host.style.display = 'inline-block'; host.dataset.rbMagnet = '1';
+    mount(host, <Magnet padding={60} magnetStrength={4} maxOffset={10} exclusive={false}><Adopt nodes={[btn]} as="span" /></Magnet>);
+  });
+}
+
+function numbers(scope, animate) {
+  scope.querySelectorAll('.metric b, .dial-n').forEach(el => {
+    const m = el.textContent.trim().match(/^(\d+)(%?)$/); if (!m || el.dataset.rbDone) return;
+    const to = +m[1]; el.dataset.rbDone = '1';
+    if (to < 2) return;
+    mount(el, <CountUp to={to} from={animate && !calm ? 0 : to} duration={1.1} suffix={m[2]} trigger="load" />);
+  });
+}
+
+function greeting(scope) {
+  const h = scope.querySelector('.home-head h1'); if (!h || h.dataset.rbDone) return;
+  h.dataset.rbDone = '1'; h.classList.add('rb');
+  const text = h.textContent;
+  mount(h, <ShinyText text={text} color="#e9eef6" shineColor="#FF9A4D" speed={3.2} disabled={calm} shineWidth={26} softness={0.9} />);
+}
+
+let spark = null;
+function sparkLayer() {
+  if (calm || spark) return;
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true');
+  host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999';
+  document.body.appendChild(host);
+  const ref = React.createRef(); spark = ref;
+  mount(host, <ClickSpark ref={ref} sparkColor={['#FF7A1A', '#4DA8E8', '#FFD60A']} sparkCount={8} sparkRadius={26} sparkSize={12} duration={520} shape="line" />);
+  addEventListener('pointerdown', e => {
+    if (e.target.closest?.('.btn, .chips button, .g-pill, .s-tabs button, .art-tools button, .side nav a')) ref.current?.spark(e.clientX, e.clientY);
+  }, { passive: true });
+}
+
+let fresh = false;
+function enhance(scope, { animate = fresh } = {}) {
+  fresh = false; sweep();
+  cards(scope); magnets(scope); numbers(scope, animate); greeting(scope);
+}
+
+// Re-run whenever the page body is replaced (page changes, and Brain's own background refresh).
+function watch(main) {
+  new MutationObserver(() => enhance(main)).observe(main, { childList: true });
+  enhance(main);
+}
+
+window.ReactBits = { enhance, watch, sparkLayer, markFresh: () => { fresh = true; } };

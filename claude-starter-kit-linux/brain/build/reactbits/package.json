@@ -1,0 +1,1 @@
+{"name":"brain-reactbits","private":true,"type":"module","scripts":{"build":"node build.mjs ../../public/vendor/reactbits"},"dependencies":{"react":"18.3.1","react-dom":"18.3.1","motion":"^12","esbuild":"*"}}
