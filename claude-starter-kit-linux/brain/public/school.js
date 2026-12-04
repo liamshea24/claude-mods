@@ -2,6 +2,7 @@
 // Logic (class times, bells, deadlines, "Do it" plans, date groups, practice quiz) is ported from
 // the old assistant page so it behaves the same. Data comes from the synced cloud database.
 
+import { gauge } from './gauge.js';
 const m = (h, mi) => h * 60 + mi;
 // EDIT THESE for your own classes and bell schedule (times are m(hour24, minute)). One entry per class; `match`
 // decides which tasks and grades belong to it. scripts/fill-placeholders.sh fills CLASS_NAME from my-info.env.
@@ -107,7 +108,7 @@ export function renderSchool(main, ctx) {
   }
   const plainRow = (title, meta, cls) => `<div class="s-row" style="--cc:${cls ? colorOf({ cls }) : 'var(--gold)'}"><span class="pip"><span class="dot" style="background:var(--cc)"></span></span><div class="body"><div class="t">${esc(title)}</div>${meta ? `<div class="meta">${esc(meta)}</div>` : ''}</div><span></span></div>`;
 
-  const dial = (v, max) => `<i class="dial" style="--p:${Math.max(0, Math.min(1, (+v || 0) / max)).toFixed(2)}" aria-hidden="true"></i>`;
+  const dial = (v, max) => gauge(v, max);
   function header() {
     const open = tasks.filter(t => !t.done), over = open.filter(isLate).length;
     const due3 = open.filter(t => t.due && t.due >= todayStr() && t.due <= addDays(todayStr(), 2)).length;

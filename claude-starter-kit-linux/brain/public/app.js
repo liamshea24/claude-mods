@@ -4,6 +4,7 @@ const OWNER = '{{NAME}}';
 
 import { galaxy as mycelium } from './galaxies/mycelium.js';
 import { renderSchool, personalCountdowns } from './school.js';
+import { gauge } from './gauge.js';
 
 const $ = s => document.querySelector(s);
 const main = $('#main'), drawer = $('#drawer');
@@ -24,7 +25,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const api = p => fetch(p).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const post = (p, body) => fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Brain could not save that.'); return j; });
-const dial = (v, max) => `<i class="dial" style="--p:${Math.max(0, Math.min(1, (+v || 0) / max)).toFixed(2)}" aria-hidden="true"></i>`;
+const dial = (v, max, labels) => gauge(v, max, { labels });
 const pct = n => n == null ? '–' : Math.round(n) + '%';
 const meter = (v, max = 100, label = pct(v)) => `<span class="meter-row"><span class="meter"><i style="width:${Math.max(0, Math.min(100, (v || 0) / max * 100))}%"></i></span><b>${label}</b></span>`;
 const daysTo = d => Math.round((new Date(d + 'T12:00') - new Date(today() + 'T12:00')) / DAY);
@@ -320,7 +321,7 @@ function dueBadge(t) {
 // "Next up": the one thing to do next, with a big dial that fills as the deadline gets closer (red once it is past due).
 function heroHTML(tasks, late) {
   const next = late[0] || tasks[0];
-  if (!next) return `<section class="hero clear"><div class="hero-main"><p class="hero-k">Next up</p><h2 class="hero-t">Clear track</h2><p class="hero-m">Nothing is due. A good time to get ahead or review notes.</p></div><div class="dial xl ok" style="--p:1" aria-hidden="true"><span class="dial-n">0</span><span class="dial-u">due</span></div></section>`;
+  if (!next) return `<section class="hero clear"><div class="hero-main"><p class="hero-k">Next up</p><h2 class="hero-t">Clear track</h2><p class="hero-m">Nothing is due. A good time to get ahead or review notes.</p></div>${gauge(1, 1, { size: 'xl', flag: 'ok', wordmark: true, labels: ['7+', '5', '3', '1', '0'], redline: false, center: '<span class="dial-n">0</span><span class="dial-u">due</span>' })}</section>`;
   const d = Math.round((new Date(next.due + 'T12:00') - new Date(today() + 'T12:00')) / DAY), isLate = next.missing || d < 0;
   const big = isLate ? 'Late' : d === 0 ? 'Today' : d === 1 ? '1' : String(d), unit = isLate ? 'past due' : d === 0 ? 'due' : d === 1 ? 'day left' : 'days left';
   const p = isLate ? 1 : Math.max(0.05, 1 - Math.min(d, 7) / 7).toFixed(2), flag = isLate ? 'crit' : d <= 1 ? 'warn' : '';
@@ -328,7 +329,14 @@ function heroHTML(tasks, late) {
   return `<section class="hero ${flag}"><div class="hero-main"><p class="hero-k">${isLate ? 'Catch up on' : 'Next up'}</p><h2 class="hero-t">${esc(next.title)}</h2>
     <p class="hero-m">${next.cls ? esc(next.cls) + ' · ' : ''}${isLate ? 'was due ' : 'due '}${dayName(next.due)}</p>
     ${rest.length ? `<ul class="hero-then">${rest.map(t => `<li><span class="day">${dayName(t.due).replace(/^\w+, /, '')}</span><span class="t">${esc(t.title)}</span></li>`).join('')}</ul>` : ''}</div>
-    <div class="dial xl ${flag}" style="--p:${p}" aria-hidden="true"><span class="dial-n">${big}</span><span class="dial-u">${unit}</span></div></section>`;
+    ${gauge(p, 1, { size: 'xl', flag, wordmark: true, labels: ['7+', '5', '3', '1', '0'], center: `<span class="dial-n">${big}</span><span class="dial-u">${unit}</span>` })}</section>`;
+}
+// Race week: the next seven days as a timing strip. Each cell shows how many things are due that day.
+function weekHTML(tasks) {
+  const cells = Array.from({ length: 7 }, (_, i) => { const dt = new Date(Date.now() + i * DAY), k = ymd(dt), due = tasks.filter(t => t.due === k);
+    const heat = due.length >= 3 ? 'hot' : due.length ? 'some' : '';
+    return `<a class="wk ${heat} ${i === 0 ? 'today' : ''}" href="#school" title="${esc(due.map(t => t.title).join('\n') || 'Nothing due')}"><span class="wd">${i === 0 ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' })}</span><b>${dt.getDate()}</b><span class="wn">${due.length ? due.length + ' due' : '–'}</span></a>`; });
+  return `<nav class="weekstrip" aria-label="Next seven days">${cells.join('')}</nav>`;
 }
 function usageNumbers(n = 30) {
   const u = D.usage; if (!u) return null;
@@ -369,6 +377,7 @@ const views = {
         <p class="sub">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · ${fullN(G.notes.length)} notes · ${fullN(G.links.length)} links</p></div>
         <div class="home-actions"><button class="btn" data-palette>Quick open <kbd>⌘K</kbd></button><button class="btn" id="hcap">Capture</button><button class="btn" id="hday">Daily note</button></div></header>
       ${heroHTML(tasks, late)}
+      ${weekHTML(tasks)}
       <div class="metrics">
         <div class="metric ${week.length ? 'warn' : 'ok'}"><span>Due in 7 days</span>${dial(week.length, 10)}<b>${week.length}</b><small>${dueNextWeek} the week after</small></div>
         <div class="metric ${late.length ? 'crit' : 'ok'}"><span>Past due or missing</span>${dial(late.length, 5)}<b style="color:${late.length ? 'var(--crit)' : 'inherit'}">${late.length}</b><small>${late.length ? '<a href="#school">open School</a>' : 'all caught up'}</small></div>
