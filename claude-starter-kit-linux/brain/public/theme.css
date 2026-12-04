@@ -458,3 +458,27 @@ p, li { text-wrap: pretty; }
 .wk.hot { box-shadow: inset 0 -3px 0 var(--flag-red); background: rgba(255,69,58,.14); } .wk.hot .wn { color: #ff8b84; }
 .wk.today.some, .wk.today.hot { box-shadow: 0 0 0 1px rgba(255,255,255,.25), inset 0 -3px 0 currentColor; }
 @media (max-width: 760px) { .weekstrip { gap: 4px; } .wk b { font-size: 17px; } .gauge.xl { width: 150px; height: 150px; } }
+
+/* =====================================================================
+   Interaction effects (fx.js): magnet buttons, click spark, dock nav, split-text reveal, animated star border.
+   ===================================================================== */
+@property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.btn, .chips button, .g-pill, .s-tabs button, .art-tools button { translate: var(--tx, 0) var(--ty, 0); }
+.g-home { translate: none; }
+.side nav a { transform-origin: left center; transition: scale .18s var(--ease), background-color .15s ease, color .15s ease; }
+
+/* click spark */
+.spark { position: fixed; z-index: 60; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; pointer-events: none; background: var(--stripe-orange); box-shadow: 0 0 6px var(--stripe-orange); animation: spark .5s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes spark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+
+/* split-text reveal on the Next up title */
+.sw { display: inline-block; animation: wordup .5s var(--ease) both; }
+@keyframes wordup { from { opacity: 0; transform: translateY(.5em); filter: blur(4px); } }
+
+/* star border: a bright arc travels round the main buttons */
+.btn.primary, .side-quick { border: 1.5px solid transparent;
+  background: linear-gradient(var(--sb-fill, var(--accent)), var(--sb-fill, var(--accent))) padding-box, conic-gradient(from var(--ang), rgba(255,255,255,.12) 0 55%, #fff 78%, rgba(255,255,255,.12)) border-box;
+  animation: orbit 4.5s linear infinite; }
+.side-quick { --sb-fill: #23262b; }
+@keyframes orbit { to { --ang: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .btn.primary, .side-quick { animation: none; } .sw { animation: none; } }

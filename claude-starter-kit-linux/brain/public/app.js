@@ -5,6 +5,7 @@ const OWNER = '{{NAME}}';
 import { galaxy as mycelium } from './galaxies/mycelium.js';
 import { renderSchool, personalCountdowns } from './school.js';
 import { gauge } from './gauge.js';
+import { initFx, splitReveal } from './fx.js';
 
 const $ = s => document.querySelector(s);
 const main = $('#main'), drawer = $('#drawer');
@@ -597,6 +598,7 @@ function route() {
   { const links = [...document.querySelectorAll('.side nav a')], i = links.findIndex(l => l.hasAttribute('aria-current')), g = document.getElementById('gear'); if (g && i >= 0) g.innerHTML = `<b>${i + 1}</b><span>${esc(links[i].textContent)}</span>`; }
   views[v]();
   animateNumbers(main);
+  splitReveal(main);
   if (v !== 'galaxy') main.focus({ preventScroll: true });
 }
 
@@ -617,6 +619,7 @@ if (!REDUCED) addEventListener('pointermove', e => {
   const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
 }, { passive: true });
 
+initFx();
 async function boot() {
   try {
     [G, D, SCH, A, PINS] = await Promise.all([api('/api/graph'), api('/api/dash').catch(() => ({})), api('/api/school').catch(() => ({})), api('/api/assistant').catch(() => ({})), api('/api/pins').catch(() => [])]);
