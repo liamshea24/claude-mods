@@ -41,7 +41,9 @@ export function initWheel() {
   addEventListener('scroll', e => { boost = Math.min(9, boost + Math.abs((e.target.scrollTop ?? scrollY) - lastY) * .02 + .6); lastY = e.target.scrollTop ?? scrollY; }, { capture: true, passive: true });
 
   const tiltX = -.4, tiltY = .62, cx = Math.cos(tiltX), sx = Math.sin(tiltX), cy = Math.cos(tiltY), sy = Math.sin(tiltY);
-  const COL = [[77, 168, 232], [150, 160, 175], [255, 122, 26], [255, 214, 10]];
+  const COL = [[236, 236, 240], [150, 155, 165], [212, 255, 58], [190, 192, 198]];
+  const refreshPop = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--pop-rgb').split(',').map(Number); if (v.length === 3 && v.every(Number.isFinite)) COL[2] = v; };
+  refreshPop(); addEventListener('brain-pop', refreshPop);
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     boost *= Math.pow(.02, dt); // eases back to idle

@@ -7,6 +7,7 @@ import { renderSchool, personalCountdowns } from './school.js';
 import { gauge } from './gauge.js';
 import { initFx, splitReveal } from './fx.js';
 import { initWheel } from './wheel.js';
+import { initPop } from './pop.js';
 
 const $ = s => document.querySelector(s);
 const main = $('#main'), drawer = $('#drawer');
@@ -321,6 +322,12 @@ function dueBadge(t) {
   return d < 0 ? '<span class="pill bad">Past due</span>' : d === 0 ? '<span class="pill warn">Today</span>' : d === 1 ? '<span class="pill warn">Tomorrow</span>' : `<span class="pill">${d} days</span>`;
 }
 // "Next up": the one thing to do next, with a big dial that fills as the deadline gets closer (red once it is past due).
+// The painting banner (React Bits DitherVeil draws it): the current painting as 1-bit dither that your pointer burns through to colour
+function veilHTML() {
+  const f = artCur || ART[0]?.f; if (!f) return '';
+  const cap = (ART.find(x => x.f === f)?.cap || '').replace(/,\s*[^,]*\([^)]*\)[^,]*$/, '');
+  return `<section class="veil" data-src="/art?f=${encodeURIComponent(f)}" aria-hidden="true"><div class="veil-art"></div><p class="veil-cap">${esc(cap)}</p></section>`;
+}
 function heroHTML(tasks, late) {
   const next = late[0] || tasks[0];
   if (!next) return `<section class="hero clear"><div class="hero-main"><p class="hero-k">Next up</p><h2 class="hero-t">Clear track</h2><p class="hero-m">Nothing is due. A good time to get ahead or review notes.</p></div>${gauge(1, 1, { size: 'xl', flag: 'ok', wordmark: true, labels: ['7+', '5', '3', '1', '0'], redline: false, center: '<span class="dial-n">0</span><span class="dial-u">due</span>' })}</section>`;
@@ -378,6 +385,7 @@ const views = {
       <header class="home-head"><div><h1>${greeting()}, ${OWNER}.</h1>
         <p class="sub">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · ${fullN(G.notes.length)} notes · ${fullN(G.links.length)} links</p></div>
         <div class="home-actions"><button class="btn" data-palette>Quick open <kbd>⌘K</kbd></button><button class="btn" id="hcap">Capture</button><button class="btn" id="hday">Daily note</button></div></header>
+      ${veilHTML()}
       ${heroHTML(tasks, late)}
       ${weekHTML(tasks)}
       <div class="metrics">
@@ -574,6 +582,7 @@ function showArt() {
   const src = '/art?f=' + encodeURIComponent(a.f), img = new Image();
   img.onload = () => {
     artCur = a.f;
+    if (view === 'home' && $('.veil')?.dataset.src !== src) views.home(); // keep the banner on the same painting as the background
     const host = $('#bgart'), l = document.createElement('div');
     l.className = 'l'; l.style.backgroundImage = `url("${src}")`; host.append(l);
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -621,7 +630,7 @@ if (!REDUCED) addEventListener('pointermove', e => {
   const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
 }, { passive: true });
 
-initFx(); initWheel();
+initFx(); initWheel(); initPop(() => { if (view !== 'galaxy') { window.ReactBits?.markFresh(); views[view](); } });
 async function boot() {
   try {
     [G, D, SCH, A, PINS] = await Promise.all([api('/api/graph'), api('/api/dash').catch(() => ({})), api('/api/school').catch(() => ({})), api('/api/assistant').catch(() => ({})), api('/api/pins').catch(() => [])]);

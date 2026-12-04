@@ -1,3 +1,4 @@
+import { popRGB, popCSS } from '../pop.js';
 // Galaxy view, "Mycelium": Brain's notes as a live graph (like Obsidian's graph view) drawn as a neural / fungal
 // network on black, from a reference image. Home.md is the main file in the middle; each
 // note group is a hub, a small round node with a short monospace name. Notes are white dots held near their hub by
@@ -97,11 +98,11 @@ void main() {
 }`;
 const FS_LINE = `#version 300 es
 precision mediump float; in float vA, vD; out vec4 o; uniform vec3 uC;
-vec3 tint(float d) { return mix(vec3(1., .26, .14), vec3(1., .95, .84), d); } // far = tail-light red, near = headlight white (long-exposure road photo)
+vec3 tint(float d) { return mix(vec3(.34, .35, .39), vec3(1., 1., 1.), d); } // far = dim steel, near = white
 void main() { o = vec4(uC * tint(vD) * vA, 1.); }`;
 const FS_PT = `#version 300 es
 precision mediump float; in float vA, vD; out vec4 o; uniform vec3 uC;
-vec3 tint(float d) { return mix(vec3(1., .26, .14), vec3(1., .95, .84), d); } // far = tail-light red, near = headlight white (long-exposure road photo)
+vec3 tint(float d) { return mix(vec3(.34, .35, .39), vec3(1., 1., 1.), d); } // far = dim steel, near = white
 void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard;
   float g = exp(-d * d * 9.) + .35 * exp(-d * d * 2.2); o = vec4(uC * tint(vD) * vA * g, 1.); }`;
 
@@ -272,7 +273,7 @@ export function galaxy(canvas, data, { onPick, onClear, onFocus, onFps, onReplay
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clear(gl.COLOR_BUFFER_BIT);
       // [program, mode, first, count, colour]
       // [program, mode, first, count, colour, size x, alpha x]: fibers, a soft glow round each note star, then all stars
-      for (const [k, mode, first, count, color, glow, alpha] of [['line', gl.LINES, 0, vao.line.n, [1, .92, .8], 1, 1], ['pt', gl.POINTS, 0, notes.length, [1, .62, .4], 3.2, .16], ['pt', gl.POINTS, 0, vao.pt.n, [1, .97, .9], 1, 1]]) {
+      for (const [k, mode, first, count, color, glow, alpha] of [['line', gl.LINES, 0, vao.line.n, [.94, .94, .97], 1, 1], ['pt', gl.POINTS, 0, notes.length, [...popRGB()], 3.2, .2], ['pt', gl.POINTS, 0, vao.pt.n, [.97, .97, 1], 1, 1]]) {
         const P = prog[k]; gl.useProgram(P.p);
         gl.uniform1i(P.u.uPos, 0); gl.uniform4f(P.u.uCam, cam.x, cam.y, cam.z, offNow); gl.uniform4f(P.u.uOrb, cam.tz, cam.yaw, cam.pitch, EYE); gl.uniform2f(P.u.uRes, W, H);
         gl.uniform1f(P.u.uTime, time); gl.uniform1f(P.u.uDpr, DPR); gl.uniform1f(P.u.uNow, now()); gl.uniform1f(P.u.uGrow, Math.max(.3, spanD * .03)); gl.uniform1f(P.u.uGlow, glow); gl.uniform1f(P.u.uAlpha, alpha); gl.uniform3f(P.u.uC, ...color);
@@ -291,7 +292,7 @@ export function galaxy(canvas, data, { onPick, onClear, onFocus, onFps, onReplay
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 40, b.x, b.y); ctx.stroke();
         ctx.beginPath(); ctx.arc(b.x, b.y, 2, 0, TAU); ctx.fill();
       }
-      ctx.strokeStyle = '#FF7A1A'; ctx.beginPath(); ctx.arc(a.x, a.y, 7, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = popCSS(); ctx.beginPath(); ctx.arc(a.x, a.y, 7, 0, TAU); ctx.stroke();
       label(notes[pick].title, a.x + 12, a.y + 4, 12, '#fff', `${adj[pick].length} link${adj[pick].length === 1 ? '' : 's'}`);
     }
     const nowD = now();
@@ -305,7 +306,7 @@ export function galaxy(canvas, data, { onPick, onClear, onFocus, onFps, onReplay
       const p = toScreen(i); if (!p.s) { h.hit = null; return; } const rr = h.home ? 11 : Math.max(4, Math.min(11, p.s * 18)), on = focus === h.name;
       ctx.fillStyle = '#2a2c31'; ctx.strokeStyle = on || h.home ? '#fff' : 'rgb(255 255 255 / .75)'; ctx.lineWidth = on || h.home ? 1.6 : 1.1;
       ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = on || h.home ? '#FF7A1A' : 'rgb(255 255 255 / .9)'; ctx.beginPath(); ctx.arc(p.x, p.y, rr * .32, 0, TAU); ctx.fill();
+      ctx.fillStyle = on || h.home ? popCSS() : 'rgb(255 255 255 / .9)'; ctx.beginPath(); ctx.arc(p.x, p.y, rr * .32, 0, TAU); ctx.fill();
       h.hit = { x: p.x, y: p.y, w: rr + 8 + label(h.home && mainI >= 0 ? 'home.md' : slug(h.name), p.x + rr + 8, p.y + 4, 12, on ? '#fff' : 'rgb(235 238 245 / .88)', `${h.n} note${h.n === 1 ? '' : 's'}`) };
     });
   }

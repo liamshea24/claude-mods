@@ -9,10 +9,12 @@ import Magnet from './components/Magnet.jsx';
 import ClickSpark from './components/ClickSpark.jsx';
 import CountUp from './components/CountUp.jsx';
 import ShinyText from './components/ShinyText.jsx';
+import DitherVeil from './components/DitherVeil.jsx';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const roots = new Set();
+const pop = () => getComputedStyle(document.documentElement).getPropertyValue('--pop').trim() || '#D4FF3A';
 
 // Renders a holder that moves the given DOM nodes inside itself.
 function Adopt({ nodes, as: Tag = 'div' }) {
@@ -50,7 +52,7 @@ function cards(scope) {
     if (id) props.id = id;
     if (hidden) props.hidden = true;
     mount(host, <SpotlightCard className={`${cls} rb-card`} style={{ '--spotlight-card-border': 'transparent', ...style }} {...props}
-      theme="dark" spotlightColor="#4DA8E8" intensity={0.16} spotlightSize={260} borderGlow={0.7} softness={0.8} proximity={60} flare={!calm}>
+      theme="dark" spotlightColor="#ffffff" intensity={0.14} spotlightSize={260} borderGlow={0.7} softness={0.8} proximity={60} flare={!calm}>
       <Adopt nodes={nodes} />
     </SpotlightCard>);
   });
@@ -74,11 +76,21 @@ function numbers(scope, animate) {
   });
 }
 
+// The painting banner: the current painting as a 1-bit dither that the pointer burns through to full colour.
+function veils(scope) {
+  scope.querySelectorAll('.veil[data-src]').forEach(el => {
+    if (el.dataset.rbDone) return; el.dataset.rbDone = '1';
+    const slot = el.querySelector('.veil-art'); if (!slot) return;
+    mount(slot, <DitherVeil src={el.dataset.src} fit="cover" pattern="bayer" pixelSize={2} brightness={0.14} palette="duotone" inkColor="#060606" paperColor="#e9e9ec"
+      contrast={1.45} revealRadius={150} softness={0.7} linger={1.4} rim={0.28} rimColor={pop()} wander={!calm} clickBurst />);
+  });
+}
+
 function greeting(scope) {
   const h = scope.querySelector('.home-head h1'); if (!h || h.dataset.rbDone) return;
   h.dataset.rbDone = '1'; h.classList.add('rb');
   const text = h.textContent;
-  mount(h, <ShinyText text={text} color="#e9eef6" shineColor="#FF9A4D" speed={3.2} disabled={calm} shineWidth={26} softness={0.9} />);
+  mount(h, <ShinyText text={text} color="#f1f1f3" shineColor={pop()} speed={3.2} disabled={calm} shineWidth={26} softness={0.9} />);
 }
 
 let spark = null;
@@ -89,7 +101,8 @@ function sparkLayer() {
   host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999';
   document.body.appendChild(host);
   const ref = React.createRef(); spark = ref;
-  mount(host, <ClickSpark ref={ref} sparkColor={['#FF7A1A', '#4DA8E8', '#FFD60A']} sparkCount={8} sparkRadius={26} sparkSize={12} duration={520} shape="line" />);
+  const root = createRoot(host), draw = () => flushSync(() => root.render(<ClickSpark ref={ref} sparkColor={[pop(), '#ffffff']} sparkCount={8} sparkRadius={26} sparkSize={12} duration={520} shape="line" />));
+  draw(); addEventListener('brain-pop', draw);
   addEventListener('pointerdown', e => {
     if (e.target.closest?.('.btn, .chips button, .g-pill, .s-tabs button, .art-tools button, .side nav a')) ref.current?.spark(e.clientX, e.clientY);
   }, { passive: true });
@@ -98,7 +111,7 @@ function sparkLayer() {
 let fresh = false;
 function enhance(scope, { animate = fresh } = {}) {
   fresh = false; sweep();
-  cards(scope); magnets(scope); numbers(scope, animate); greeting(scope);
+  cards(scope); veils(scope); magnets(scope); numbers(scope, animate); greeting(scope);
 }
 
 // Re-run whenever the page body is replaced (page changes, and Brain's own background refresh).

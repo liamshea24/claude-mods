@@ -1,3 +1,5 @@
+/* One accent colour ("pop") on a black and white page. Change it with the swatches in the sidebar, or edit these two lines. */
+:root { --pop: #D4FF3A; --pop-rgb: 212,255,58; --on-pop: #0b0c08; }
 /* Theme: "pit board". Loaded after style.css, so everything here wins; delete the <link> in index.html to go back to the old look.
    Graphite panels over the painting, flag colours for status (yellow = due soon, red = past due, green = caught up),
    a condensed bold face for the greeting and the big numbers. The galaxy graph (html.space) keeps its own black look. */
@@ -132,9 +134,9 @@ kbd { border-radius: 4px; background: var(--fill); }
    springy 'ease-out' timing. Fonts are the system font (San Francisco on Apple devices).
    ===================================================================== */
 :root {
-  --accent: #0A84FF; --accent-hi: #409CFF;
+  --accent: #F2F2F3; --accent-hi: #FFFFFF;
   --flag-yellow: #FFD60A; --flag-red: #FF453A; --flag-green: #30D158;
-  --gold: #64A8FF; --gold-soft: rgba(10,132,255,.20); --gold-line: rgba(10,132,255,.6);
+  --gold: #F2F2F3; --gold-soft: rgba(var(--pop-rgb),.20); --gold-line: rgba(var(--pop-rgb),.6);
   --ink: #FFFFFF; --parch: rgba(255,255,255,.92); --muted: rgba(235,235,245,.68); --faint: rgba(235,235,245,.5);
   --glass: rgba(30,30,34,.62); --glass-strong: rgba(28,28,32,.80);
   --rim: rgba(255,255,255,.10); --hi: rgba(255,255,255,.12); --sep: rgba(84,84,88,.55);
@@ -167,7 +169,7 @@ h2, .lbl { font: 600 15px/1.3 var(--sans); letter-spacing: -.015em; }
 .metric.warn > span:first-child::before { background: var(--flag-yellow); }
 .metric.crit > span:first-child::before { background: var(--flag-red); box-shadow: 0 0 0 3px rgba(255,69,58,.22); }
 .metric.ok > span:first-child::before { background: var(--flag-green); }
-.summary { border-left: 0; background: linear-gradient(180deg, rgba(10,132,255,.16), transparent 70%), var(--glass); border-color: rgba(10,132,255,.35); }
+.summary { border-left: 0; background: linear-gradient(180deg, rgba(var(--pop-rgb),.16), transparent 70%), var(--glass); border-color: rgba(var(--pop-rgb),.35); }
 
 /* sidebar: rounded selection that fills, like the Finder sidebar */
 .side { padding: 18px 10px 14px; }
@@ -190,8 +192,8 @@ h2, .lbl { font: 600 15px/1.3 var(--sans); letter-spacing: -.015em; }
 .search input, .newnote input, .newnote select, .btnrow select { border-radius: 10px; background: rgba(120,120,128,.22); border-color: transparent; }
 .search input { border-radius: 12px; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); background: rgba(60,60,67,.5); }
 .newnote input:focus, .newnote select:focus, .btnrow select:focus, .search input:focus, .editor textarea:focus {
-  border-color: var(--accent); box-shadow: 0 0 0 4px rgba(10,132,255,.35); }
-:is(button, a, input, select, [tabindex]):focus-visible { box-shadow: 0 0 0 4px rgba(10,132,255,.55); }
+  border-color: var(--accent); box-shadow: 0 0 0 4px rgba(var(--pop-rgb),.35); }
+:is(button, a, input, select, [tabindex]):focus-visible { box-shadow: 0 0 0 4px rgba(var(--pop-rgb),.55); }
 main#main:focus-visible { box-shadow: none; }
 a { color: var(--accent-hi); }
 .s-row input[type=checkbox] { accent-color: var(--accent); }
@@ -220,7 +222,7 @@ kbd { border-radius: 5px; border-color: transparent; background: var(--fill); }
    Car pass. Powder blue + orange racing stripes (the Gulf livery; the blue is close to Carolina blue),
    a checkered strip, a steering-wheel icon, shift-light meters. Status colours stay the three flags.
    ===================================================================== */
-:root { --stripe-blue: #4DA8E8; --stripe-orange: #FF7A1A; }
+:root { --stripe-blue: #EDEDEF; --stripe-orange: var(--pop); }
 /* dot only when a stat has a status */
 .metric > span:first-child::before { display: none; }
 .metric.warn > span:first-child::before, .metric.crit > span:first-child::before, .metric.ok > span:first-child::before { display: inline-block; }
@@ -242,16 +244,16 @@ h1::after { content: ""; display: block; width: 68px; height: 5px; margin-top: 1
   background-size: var(--meter-w, 100%) 100%; border-radius: 2px;
   -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
 .meter-row .meter { height: 10px; }
-.bars i { background: linear-gradient(var(--stripe-blue), rgba(77,168,232,.35)); }
+.bars i { background: linear-gradient(var(--stripe-blue), rgba(255,255,255,.35)); }
 
 /* the active nav item keeps Apple's blue; the brand mark gets the stripe colours */
 .brand img { border-radius: 7px; box-shadow: 0 0 0 .5px rgba(255,255,255,.2); }
 
 /* Second Brain (the graph page): night track. Black, white fibres, orange controls */
-html.space { --accent: #FF7A1A; --accent-hi: #FF9A4D; --gold: #FF9A4D; --gold-soft: rgba(255,122,26,.18); --gold-line: rgba(255,122,26,.6); }
+html.space { --accent: var(--pop); --accent-hi: var(--pop); --gold: var(--pop); --gold-soft: rgba(var(--pop-rgb),.18); --gold-line: rgba(var(--pop-rgb),.6); }
 html.space .side nav a[aria-current] { background: var(--accent); color: #1a0d03; }
 html.space h1::after { background: linear-gradient(90deg, #fff 0 58%, transparent 58% 66%, var(--stripe-orange) 66% 100%); }
-html.space :is(button, a, input, select, [tabindex]):focus-visible { box-shadow: 0 0 0 4px rgba(255,122,26,.55); }
+html.space :is(button, a, input, select, [tabindex]):focus-visible { box-shadow: 0 0 0 4px rgba(var(--pop-rgb),.55); }
 
 /* =====================================================================
    Car pass 2: an instrument cluster. Real dials with needles, a gear display that shows which page you are on,
@@ -261,12 +263,12 @@ html.space :is(button, a, input, select, [tabindex]):focus-visible { box-shadow:
 .card, .metrics, .side, .results, .drawer, .s-list {
   background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px);
   background-color: var(--glass); }
-.summary { background-image: linear-gradient(180deg, rgba(10,132,255,.16), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px); }
+.summary { background-image: linear-gradient(180deg, rgba(var(--pop-rgb),.16), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px); }
 
 /* dials */
 .metric { position: relative; }
 .metric:has(.dial) { padding-right: 90px; }
-.dial { --lit: var(--stripe-blue); position: absolute; right: 16px; top: 16px; width: 64px; height: 64px; border-radius: 50%;
+.dial { --lit: var(--pop); position: absolute; right: 16px; top: 16px; width: 64px; height: 64px; border-radius: 50%;
   background: radial-gradient(circle, #0a0b0e 0 53%, transparent 54%), conic-gradient(from 225deg, var(--lit) 0 calc(var(--p) * 270deg), rgba(255,255,255,.13) 0 270deg, transparent 0);
   box-shadow: 0 0 0 2px #c9ced4, 0 0 0 3px #3d4045, 0 2px 8px rgba(0,0,0,.5); }
 .metric.warn .dial { --lit: var(--flag-yellow); } .metric.crit .dial { --lit: var(--flag-red); } .metric.ok .dial { --lit: var(--flag-green); }
@@ -276,7 +278,7 @@ html.space :is(button, a, input, select, [tabindex]):focus-visible { box-shadow:
   clip-path: polygon(50% 50%, 0 100%, 0 0, 100% 0, 100% 100%); }
 .dial::after { content: ""; position: absolute; left: 50%; bottom: 50%; width: 3px; height: 23px; margin-left: -1.5px; border-radius: 2px 2px 0 0;
   background: linear-gradient(var(--stripe-orange), #ff3d00); transform-origin: 50% 100%; transform: rotate(calc(var(--p) * 270deg - 135deg));
-  transition: transform .9s var(--ease); box-shadow: 0 0 6px rgba(255,122,26,.7); }
+  transition: transform .9s var(--ease); box-shadow: 0 0 6px rgba(var(--pop-rgb),.7); }
 @keyframes sweep { from { transform: rotate(-135deg); } }
 .dial::after { animation: sweep .9s var(--ease) both; }
 @media (prefers-reduced-motion: reduce) { .dial::after { animation: none; transition: none; } }
@@ -289,7 +291,7 @@ html.space :is(button, a, input, select, [tabindex]):focus-visible { box-shadow:
 
 /* gear display: which page you are on, like the D2 in the instrument panel */
 .gear { margin: auto 4px 0; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: #08090b; box-shadow: inset 0 1px 6px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.1); }
-.gear b { font: 700 28px/1 ui-monospace, "DejaVu Sans Mono", Menlo, monospace; color: var(--stripe-orange); text-shadow: 0 0 10px rgba(255,122,26,.75); min-width: 18px; text-align: center; }
+.gear b { font: 700 28px/1 ui-monospace, "DejaVu Sans Mono", Menlo, monospace; color: var(--stripe-orange); text-shadow: 0 0 10px rgba(var(--pop-rgb),.75); min-width: 18px; text-align: center; }
 .gear span { color: var(--muted); font-size: 12.5px; line-height: 1.2; }
 .gear:empty { display: none; }
 .side-foot { margin-top: 10px; }
@@ -304,11 +306,11 @@ html.space .gear b { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.6); }
    Second Brain = a long-exposure night road. Notes far away glow tail-light red, near ones headlight white
    (shader colours in galaxies/mycelium.js). The page chrome is the car's centre console.
    ===================================================================== */
-.galaxy { background: radial-gradient(ellipse 70% 22% at 50% 108%, rgba(255,90,30,.20), transparent 70%), radial-gradient(ellipse 80% 70% at 55% 45%, #15171b, #000 72%); }
+.galaxy { background: radial-gradient(ellipse 70% 22% at 50% 108%, rgba(var(--pop-rgb),.16), transparent 70%), radial-gradient(ellipse 80% 70% at 55% 45%, #15171b, #000 72%); }
 /* top-left readout: an LCD, not plain text */
 .g-brand b { font: 700 16px var(--sans); letter-spacing: -.02em; }
 .g-brand small { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 3px 8px; border-radius: 6px; background: #08090b; box-shadow: inset 0 1px 4px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.1);
-  font: 600 12px ui-monospace, "DejaVu Sans Mono", Menlo, monospace; color: var(--stripe-orange); text-shadow: 0 0 8px rgba(255,122,26,.7); }
+  font: 600 12px ui-monospace, "DejaVu Sans Mono", Menlo, monospace; color: var(--stripe-orange); text-shadow: 0 0 8px rgba(var(--pop-rgb),.7); }
 /* intro text sits on a console panel */
 .g-text { padding: 20px 22px 18px; border-radius: var(--r); background-color: rgba(18,19,22,.72); border: 1px solid var(--rim); box-shadow: inset 0 .5px 0 var(--hi), var(--shadow);
   background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.2) 0 2px, transparent 2px 4px);
@@ -318,10 +320,10 @@ html.space .gear b { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.6); }
 /* dash buttons: chrome-rimmed, orange LED on hover */
 .g-pill, .g-controls { background: rgba(18,19,22,.82); border-radius: 12px; box-shadow: 0 0 0 .5px rgba(0,0,0,.6), inset 0 .5px 0 var(--hi), var(--shadow); }
 .g-pill { padding: 9px 18px; font-weight: 500; transition: border-color .15s ease, box-shadow .15s ease, transform .12s ease; }
-.g-pill:hover { border-color: var(--stripe-orange); background: rgba(28,29,33,.9); box-shadow: 0 0 12px rgba(255,122,26,.35), inset 0 .5px 0 var(--hi); }
+.g-pill:hover { border-color: var(--stripe-orange); background: rgba(28,29,33,.9); box-shadow: 0 0 12px rgba(var(--pop-rgb),.35), inset 0 .5px 0 var(--hi); }
 .g-pill:active { transform: scale(.97); } .g-home:active { transform: translateX(-50%) scale(.97); }
 .g-controls button { border-radius: 50%; width: 36px; height: 36px; box-shadow: 0 0 0 1px rgba(255,255,255,.14); margin: 0 3px; }
-.g-controls button:hover { box-shadow: 0 0 0 1px var(--stripe-orange), 0 0 10px rgba(255,122,26,.35); background: var(--fill); color: #fff; }
+.g-controls button:hover { box-shadow: 0 0 0 1px var(--stripe-orange), 0 0 10px rgba(var(--pop-rgb),.35); background: var(--fill); color: #fff; }
 .g-views button { border-radius: 18px; width: auto; }
 .g-controls { gap: 2px; padding: 4px 3px; }
 .g-links a { color: var(--stripe-orange); }
@@ -337,7 +339,7 @@ html.space .gear b { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.6); }
    ===================================================================== */
 .hero { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 26px 30px; margin-bottom: 16px; border-radius: var(--r);
   background-color: var(--glass); border: 1px solid var(--rim); box-shadow: inset 0 .5px 0 var(--hi), 0 0 0 .5px rgba(0,0,0,.4), var(--shadow);
-  background-image: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(10,132,255,.20), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px);
+  background-image: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(var(--pop-rgb),.20), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px);
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 .hero.warn { background-image: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(255,214,10,.20), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px); }
 .hero.crit { background-image: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(255,69,58,.26), transparent 70%), repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,.20) 0 2px, transparent 2px 4px); }
@@ -375,7 +377,7 @@ html { scroll-behavior: smooth; }
 body { font-feature-settings: "cv11", "ss01", "tnum" 0; text-rendering: optimizeLegibility; }
 h1, h2, .hero-t { text-wrap: balance; }
 p, li { text-wrap: pretty; }
-::selection { background: rgba(10,132,255,.45); color: #fff; }
+::selection { background: rgba(var(--pop-rgb),.45); color: #fff; }
 * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
 
 /* spotlight: a soft light follows the pointer across a card */
@@ -390,7 +392,7 @@ p, li { text-wrap: pretty; }
 .rb-card { overflow: hidden; }
 
 /* the greeting: one slow shine across the text when the page opens */
-.home-head h1 { background: linear-gradient(105deg, transparent 38%, #8cc4ff 50%, transparent 62%) 120% 0 / 260% 100% no-repeat, linear-gradient(#fff, #fff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+.home-head h1 { background: linear-gradient(105deg, transparent 38%, var(--pop) 50%, transparent 62%) 120% 0 / 260% 100% no-repeat, linear-gradient(#fff, #fff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
   animation: shine 2.2s cubic-bezier(.2,.8,.2,1) .25s 1 forwards; }
 @keyframes shine { to { background-position: -60% 0; } }
 .home-head h1.rb { background: none; -webkit-background-clip: border-box; background-clip: border-box; animation: none; -webkit-text-fill-color: initial; color: inherit; }
@@ -415,7 +417,7 @@ p, li { text-wrap: pretty; }
    Gauges v2 (SVG, gauge.js): machined bezel, knurled edge, sunburst face, red zone, lume-tipped needle, glass.
    These replace the earlier CSS-only dials. Plus the race-week strip.
    ===================================================================== */
-.gauge { --lit: var(--stripe-blue); position: absolute; right: 16px; top: 14px; width: 66px; height: 66px; display: block; }
+.gauge { --lit: var(--pop); position: absolute; right: 16px; top: 14px; width: 66px; height: 66px; display: block; }
 .gauge svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 5px 7px rgba(0,0,0,.55)); overflow: visible; }
 .metric.warn .gauge, .gauge.warn { --lit: var(--flag-yellow); } .metric.crit .gauge, .gauge.crit { --lit: var(--flag-red); } .metric.ok .gauge, .gauge.ok { --lit: var(--flag-green); }
 .metric:has(.gauge) { padding-right: 92px; }
@@ -430,8 +432,8 @@ p, li { text-wrap: pretty; }
 .gauge line.mj { stroke: #fff; stroke-width: 1.4; }
 .gauge line.hot { stroke: #ff5a4f; }
 .gauge .nums text { display: none; }
-.gauge .hand { fill: #ff7a1a; filter: drop-shadow(0 0 1.5px rgba(255,122,26,.9)); }
-.gauge .lume { fill: #fff1d6; filter: drop-shadow(0 0 2px #ffd9a0); }
+.gauge .hand { fill: var(--pop); filter: drop-shadow(0 0 1.5px rgba(var(--pop-rgb),.9)); }
+.gauge .lume { fill: #fff; filter: drop-shadow(0 0 2px #fff); }
 .gauge .needle { transform-box: view-box; transform-origin: 50px 50px; transform: rotate(var(--rot)); animation: gsweep .95s var(--ease) both; }
 @keyframes gfill { from { stroke-dasharray: 0 100; } }
 @keyframes gsweep { from { transform: rotate(-135deg); } }
@@ -494,6 +496,77 @@ p, li { text-wrap: pretty; }
 
 /* the wireframe wheel in the sidebar: decoration only */
 .wheelwrap { margin: auto 0 0; height: 170px; flex: none; position: relative; }
-.wheelwrap canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 8px rgba(77,168,232,.35)); }
+.wheelwrap canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 8px rgba(255,255,255,.22)); }
 .wheelwrap + .gear { margin-top: 8px; }
 @media (max-height: 700px), (max-width: 760px) { .wheelwrap { display: none; } .wheelwrap + .gear { margin-top: auto; } }
+
+/* =====================================================================
+   Painting banner (React Bits DitherVeil): a 1-bit dithered copy of the current painting; the pointer burns through to colour
+   ===================================================================== */
+.veil { position: relative; height: 176px; margin: 0 0 16px; border-radius: var(--r, 16px); overflow: hidden; isolation: isolate;
+  background: #070b14; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 18px 40px -22px rgba(0,0,0,.8); }
+.veil-art { position: absolute; inset: 0; }
+.veil::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7,11,20,0) 55%, rgba(7,11,20,.78)); }
+.veil-cap { position: absolute; z-index: 2; left: 18px; bottom: 12px; margin: 0; font: italic 600 15px/1 var(--serif); letter-spacing: .02em; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.7); pointer-events: none; }
+.veil-cap::before { content: ""; display: inline-block; width: 22px; height: 3px; margin-right: 10px; vertical-align: 3px; background: linear-gradient(90deg, #EDEDEF 50%, var(--pop) 50%); }
+@media (max-width: 760px) { .veil { height: 120px; } }
+
+
+/* =====================================================================
+   Black and white pass: neutral greys everywhere, the accent colour ("pop") only where it means something
+   ===================================================================== */
+.side nav a[aria-current] { background: #F2F2F3; color: #0b0b0c; }
+.btn.primary, .chips button[aria-pressed="true"] { background: #F2F2F3; border-color: #F2F2F3; color: #0b0b0c; }
+.btn.primary:hover { background: #fff; border-color: #fff; }
+a { color: #fff; text-decoration: underline; text-decoration-color: rgba(var(--pop-rgb),.65); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+a:hover { text-decoration-color: var(--pop); }
+.side nav a, .btn, .chips button, .more, .brand a, .skip { text-decoration: none; }
+.more { color: var(--pop); }
+::selection { background: var(--pop); color: var(--on-pop); }
+.pill.gold { color: var(--pop); }
+.meter i { background: linear-gradient(90deg, rgba(255,255,255,.55), var(--flag-yellow) 75%, var(--flag-red)); }
+.bars i { background: linear-gradient(#F2F2F3, rgba(242,242,243,.28)); }
+.gear b { color: var(--pop); text-shadow: 0 0 10px rgba(var(--pop-rgb),.75); }
+html.space .side nav a[aria-current] { background: var(--pop); color: var(--on-pop); }
+
+/* colour swatches in the sidebar foot */
+.swatches { display: flex; gap: 8px; align-items: center; padding: 10px 6px 0; }
+.swatches button { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 0; background: var(--c); cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.28); transition: transform .15s var(--ease, ease), box-shadow .15s ease; }
+.swatches button:hover { transform: scale(1.2); }
+.swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px #0b0b0c, 0 0 0 3.5px var(--c); }
+.swatches span { font-size: 11px; color: var(--muted); margin-left: auto; letter-spacing: .04em; }
+
+/* =====================================================================
+   Type pass: Saira throughout (a squared, racing-instrument face). Headlines and numbers lean forward; small labels are tracked out.
+   Note text you read for a while keeps the system font.
+   ===================================================================== */
+:root { --sans: 'Saira', -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; --serif: var(--sans); --read: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; }
+body { font-feature-settings: "tnum" 1, "ss01" 0; font-optical-sizing: auto; }
+.md, .md p, .md li, .md td, .md th, textarea, #edbody { font-family: var(--read); }
+h1 { font: italic 700 40px/1.05 var(--serif); letter-spacing: -.012em; }
+.home-head h1 { font-size: 44px; }
+.brand { font: italic 800 19px/1 var(--serif); letter-spacing: .14em; text-transform: uppercase; }
+.card h2, .lbl, h2 { font: 600 12px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.card h2::before { content: ""; flex: none; width: 7px; height: 12px; margin-right: 2px; background: var(--pop); transform: skewX(-22deg); align-self: center; }
+.card h2 .n { letter-spacing: .04em; color: var(--faint); }
+.metric > span:first-child { font: 600 11.5px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+.metric b, .wk b { font-style: italic; font-weight: 700; letter-spacing: -.02em; }
+.metric b { font-size: 44px; }
+.hero-t { font: italic 700 40px/1.04 var(--serif); letter-spacing: -.012em; }
+.hero-k { font: 700 11.5px/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--pop); }
+.hero-k::before { content: ""; display: inline-block; width: 26px; height: 3px; margin-right: 10px; vertical-align: 3px; background: var(--pop); }
+.hero-m { font-size: 15px; letter-spacing: .02em; }
+.dial-n, .gauge .dial-n { font-style: italic; }
+.side nav a { font: 500 15px/1.2 var(--sans); letter-spacing: .035em; }
+.side nav a[aria-current] { font-weight: 700; }
+.btn, .chips button, .s-tabs button, .art-tools button { font: 600 13px/1.2 var(--sans); letter-spacing: .05em; }
+.sub { letter-spacing: .02em; }
+.rows li .t { letter-spacing: .01em; }
+.rows .day, .hero-then .day { font-weight: 600; letter-spacing: .06em; }
+kbd { font-family: var(--sans); font-weight: 600; letter-spacing: .04em; }
+.plaque, .veil-cap { font-style: italic; }
+
+/* the art stays behind the page: dimmed so text on it reads cleanly */
+#bgart .l { filter: grayscale(1) brightness(.46) contrast(1.05); }
+#bgart::after { background: linear-gradient(rgba(var(--scrim),.38), rgba(var(--scrim),.74)); }
+.home-head h1, .home-head .sub, .page > h1, .page > .sub { text-shadow: 0 1px 14px rgba(0,0,0,.65); }

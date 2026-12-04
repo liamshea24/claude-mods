@@ -3,3 +3,4 @@ SpotlightCard, Magnet, ClickSpark, CountUp, ShinyText. Copyright (c) 2026 David 
 Licensed under the MIT License + Commons Clause License Condition v1.0, which allows use as part of an application or website.
 Full text: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
 Also bundled: React and ReactDOM 18 (MIT, Meta), motion 12 (MIT).
+DitherVeil is also bundled (same license). It uses OGL (MIT, https://github.com/oframe/ogl).
