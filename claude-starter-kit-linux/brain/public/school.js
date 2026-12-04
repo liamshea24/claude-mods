@@ -7,21 +7,39 @@ const m = (h, mi) => h * 60 + mi;
 // EDIT THESE for your own classes and bell schedule (times are m(hour24, minute)). One entry per class; `match`
 // decides which tasks and grades belong to it. scripts/fill-placeholders.sh fills CLASS_NAME from my-info.env.
 const CLASS_NAME = '{{CLASS}}';
-const CLASSES = [
+let CLASSES = [
   { key: 'c1', name: CLASS_NAME, short: CLASS_NAME.split(' ')[0], start: m(9, 0), end: m(10, 0), color: 'var(--c-class1)',
     match: new RegExp(CLASS_NAME.split(' ')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') },
 ];
-const FREE = [{ name: 'Lunch', start: m(12, 0), end: m(12, 45) }];
-const BELLS = [
+let FREE = [{ name: 'Lunch', start: m(12, 0), end: m(12, 45) }];
+let BELLS = [
   { n: CLASSES[0].short, s: m(9, 0), e: m(10, 0), c: 'var(--c-class1)' }, { n: 'Lunch', s: m(12, 0), e: m(12, 45), free: 1 },
 ];
-const SLOTS = [
+let SLOTS = [
   { k: 'before', label: 'Before school', time: 'until 9:00 AM', s: 0, e: m(9, 0) },
   { k: 'c1', label: CLASSES[0].short, time: '9:00-10:00', s: m(9, 0), e: m(10, 0) },
   { k: 'lunch', label: 'Lunch', time: '12:00-12:45', s: m(12, 0), e: m(12, 45), free: 'Free: good for a quick review or a small task.' },
   { k: 'after', label: 'After school', time: '3:30-8:30 PM', s: m(10, 0), e: m(20, 30) },
   { k: 'night', label: 'Tonight', time: 'after 8:30 PM', s: m(20, 30), e: m(24, 0) },
 ];
+// Your real classes and bell times live in data/local/classes.json (private to this computer; Brain serves it at /api/classes):
+// { "classes": [{ "name": "AP Gov", "short": "Gov", "match": "gov|politic", "start": "08:55", "end": "10:25" }, ...],
+//   "free": [{ "name": "Lunch", "start": "12:00", "end": "12:45" }], "dayEnd": "16:00" }
+// Classes are listed in the order they meet. With no file, the single sample class above is used.
+export function configureSchool(cfg) {
+  if (!cfg?.classes?.length) return;
+  const tm = t => { const x = /^(\d{1,2}):(\d{2})/.exec(t || ''); return x ? (+x[1]) * 60 + (+x[2]) : null; };
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  CLASSES = cfg.classes.map((c, i) => { const short = c.short || String(c.name).split(' ')[0]; return { key: 'c' + (i + 1), name: c.name, short, start: tm(c.start) ?? m(9, 0), end: tm(c.end) ?? m(10, 0), color: `var(--c-class${i % 4 + 1})`, match: new RegExp(c.match || esc(short), 'i') }; });
+  FREE = (cfg.free || []).map(f => ({ name: f.name, start: tm(f.start), end: tm(f.end) })).filter(f => f.start != null && f.end != null);
+  const dayEnd = tm(cfg.dayEnd) ?? CLASSES[CLASSES.length - 1].end;
+  const blocks = [...CLASSES.map(c => ({ k: c.key, label: c.short, s: c.start, e: c.end, color: c.color })), ...FREE.map((f, i) => ({ k: 'f' + i, label: f.name, s: f.start, e: f.end, free: 1 }))].sort((a, b) => a.s - b.s);
+  BELLS = blocks.map(b => ({ n: b.label, s: b.s, e: b.e, c: b.color, free: b.free }));
+  SLOTS = [{ k: 'before', label: 'Before school', time: 'until ' + clock(blocks[0].s), s: 0, e: blocks[0].s },
+    ...blocks.map(b => ({ k: b.k, label: b.label, time: `${clock(b.s).replace(/ (AM|PM)/, '')}–${clock(b.e)}`, s: b.s, e: b.e, ...(b.free ? { free: 'Free: good for a quick review or a small task.' } : {}) })),
+    { k: 'after', label: 'After school', time: `${clock(dayEnd)}–8:30 PM`, s: blocks[blocks.length - 1].e, e: m(20, 30) },
+    { k: 'night', label: 'Tonight', time: 'after 8:30 PM', s: m(20, 30), e: m(24, 0) }];
+}
 const DATE_GROUPS = [['overdue', 'Overdue'], ['today', 'Due today'], ['tomorrow', 'Due tomorrow'], ['week', 'Next 7 days'], ['later', 'Later or no date'], ['done', 'Finished']];
 
 const pad = n => String(n).padStart(2, '0');
@@ -101,7 +119,7 @@ export function renderSchool(main, ctx) {
         ${t.kind ? `<span class="pill ${t.kind === 'test' ? 'gold' : ''}">${esc(t.kind === 'test' ? 'Test' : t.kind)}</span>` : ''}
         ${t.missing && !t.done ? '<span class="pill bad">Missing</span>' : ''}
         ${t.points != null && t.points !== '' ? `<span>${esc(t.points)} pts</span>` : ''}${t.source ? `<span>${esc(t.source)}</span>` : ''}
-        ${link(t.link, 'Open')}${t.studyPage ? link(t.studyPage, 'Study page') : ''}</div>
+        ${t.manual ? `<button type="button" class="linkish" data-rm="${esc(t.id)}">Remove</button>` : ''}${link(t.link, 'Open')}${t.studyPage ? link(t.studyPage, 'Study page') : ''}</div>
         ${p && !t.done ? `<div class="plan"><b>${late ? 'Late' : 'Do it'}</b> <span>${esc(late ? `Was due ${fmt(t.due)} ${clock(deadline(t))}` : p)}</span></div>` : ''}
         ${t.notes ? `<details class="gnote"><summary>Notes</summary>${inline(t.notes, {})}</details>` : ''}</div>
       <div class="due"><span>${esc(fmt(t.due))}</span>${rel ? `<span class="rel">${esc(rel)}</span>` : ''}</div></div>`;
@@ -122,9 +140,15 @@ export function renderSchool(main, ctx) {
     </div>${SCH.live?.connected && !SCH.live.error ? `<p class="fresh">● Live from Canvas, checked ${new Date(SCH.live.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Canvas status and grades come straight from Canvas</p>` : SCH.live?.error ? `<p class="fresh stale">${esc(SCH.live.error)}</p>` : '<p class="fresh">Canvas is not connected yet, so school data updates when the routines run. See the you\'s Assistant tab to connect it.</p>'}${last ? `<p class="fresh${-daysUntil(last) >= 3 ? ' stale' : ''}">Class data updated ${fmt(last)}${-daysUntil(last) >= 3 ? ` · ${-daysUntil(last)} days ago, ask Claude to "sync Brain"` : ''}</p>` : ''}`;
   }
 
+  const addForm = () => `<details class="s-add"><summary>Add an assignment</summary>
+    <form id="sadd" class="s-addform"><input name="title" required maxlength="160" placeholder="What is it? e.g. Chapter 6 reading response" aria-label="Assignment name">
+      <select name="cls" aria-label="Class">${CLASSES.map(c => `<option value="${esc(c.name)}">${esc(c.short)}</option>`).join('')}<option value="">Other</option></select>
+      <input name="due" type="date" value="${addDays(todayStr(), 1)}" aria-label="Due date">
+      <select name="kind" aria-label="Type"><option value="assignment">Assignment</option><option value="quiz">Quiz</option><option value="test">Test</option></select>
+      <button class="btn primary" type="submit">Add</button></form></details>`;
   function today() {
     const d0 = todayStr(), nm = nowMin(), open = tasks.filter(t => !t.done);
-    let h = '';
+    let h = addForm();
     if (!isNoSchool(d0)) h += `<div class="bells" aria-label="Bell schedule">${BELLS.map(b => `<div class="bell${b.free ? ' free' : ''}${nm >= b.s && nm < b.e ? ' now' : ''}" style="${b.c ? `--cc:${b.c}` : ''}"><b>${b.n}</b><span>${clock(b.s).replace(/ (AM|PM)/, '')}–${clock(b.e)}</span></div>`).join('')}</div>`;
     const items = (SCH.countdowns?.items || []).filter(i => i.date && daysUntil(i.date) >= 0 && !isPersonalCountdown(i)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 10);
     if (items.length) h += sec('Countdowns', null, countdownCards(items, esc));
@@ -136,14 +160,14 @@ export function renderSchool(main, ctx) {
     const slotOf = t => {
       const c = classOf(t), w = (t.dueWhen || '').toLowerCase(), dl = deadline(t);
       if (isTest(t) && c) return c.key;
-      if (w === 'start' && c) return c.key === 'c1' ? 'before' : 'lunch';
+      if (w === 'start' && c) return SLOTS[Math.max(0, SLOTS.findIndex(x => x.k === c.key) - 1)].k; // the slot just before that class starts
       if (w === 'end' && c) return c.key;
       if (t.dueTime && dl < m(16, 0)) return SLOTS.find(s => dl > s.s && dl <= s.e)?.k || 'after';
       return 'after';
     };
     open.filter(t => t.due === D && !isLate(t)).forEach(t => slots[slotOf(t)].tasks.push(t));
     open.filter(t => t.due === nxt && (isTest(t) || (t.dueWhen || '').toLowerCase() === 'start')).forEach(t => slots.night.prep.push(t));
-    (brief?.blocks || []).filter(b => b.date === D).forEach(b => { const s0 = toMin(b.start), sl = SLOTS.find(s => s0 != null && s0 >= s.s && s0 < s.e) || SLOTS[7]; slots[sl.k].blocks.push(b); });
+    (brief?.blocks || []).filter(b => b.date === D).forEach(b => { const s0 = toMin(b.start), sl = SLOTS.find(s => s0 != null && s0 >= s.s && s0 < s.e) || SLOTS[SLOTS.length - 2]; slots[sl.k].blocks.push(b); });
     const cl = Object.fromEntries(CLASSES.map(c => [c.key, c]));
     const dayBar = `<div class="chips" role="group" aria-label="Pick a school day">${days.map(d => `<button data-day="${d}" aria-pressed="${d === D}">${d === d0 ? 'Today' : fmt(d)}</button>`).join('')}</div>`;
     const said = String(brief?.headline || '').match(/^\w{3} (\d{1,2})\/(\d{1,2})/), saidOn = said ? `${d0.slice(0, 4)}-${said[1].padStart(2, '0')}-${said[2].padStart(2, '0')}` : brief?.date; // trust the date the headline was written for
@@ -269,6 +293,15 @@ export function renderSchool(main, ctx) {
       const t = tasks.find(x => x.id === b.dataset.task);
       try { await post('/api/task-done', { id: t.id, done: b.checked }); t.done = b.checked; draw(); }
       catch (err) { b.checked = !b.checked; alert(err.message); }
+    });
+    main.querySelector('#sadd')?.addEventListener('submit', async e => {
+      e.preventDefault(); const f = new FormData(e.target);
+      try { const r = await post('/api/task-add', { title: f.get('title'), cls: f.get('cls'), due: f.get('due'), kind: f.get('kind') }); tasks.push(r.task); draw(); }
+      catch (err) { alert(err.message); }
+    });
+    main.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+      try { await post('/api/task-remove', { id: b.dataset.rm }); const i = tasks.findIndex(x => x.id === b.dataset.rm); if (i >= 0) tasks.splice(i, 1); draw(); }
+      catch (err) { alert(err.message); }
     });
     main.querySelectorAll('[data-quiz]').forEach(b => b.onclick = () => {
       const d = kb.find(x => x.id === b.dataset.quiz), s = loadQ(d.id);

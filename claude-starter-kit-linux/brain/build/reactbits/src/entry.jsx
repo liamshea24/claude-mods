@@ -63,7 +63,7 @@ function glassShell() {
   document.querySelectorAll('.top .search, #artbtn, .side-quick').forEach(el => glassIn(el));
 }
 function glassButtons(scope) {
-  scope.querySelectorAll('.btn, .chips button, .s-tabs button, .wk').forEach(el => { if (!el.closest('.rb-gl')) glassIn(el); });
+  scope.querySelectorAll('.btn, .chips button, .s-tabs button, .wk, .bell, .s-add summary').forEach(el => { if (!el.closest('.rb-gl')) glassIn(el); });
 }
 // slow machine? measure frame gaps while the pointer is moving, and drop the bending if they are long
 (function guard() {
@@ -81,7 +81,7 @@ function sweep() {
 }
 
 function cards(scope) {
-  scope.querySelectorAll('.card, .hero, .metrics').forEach(el => {
+  scope.querySelectorAll('.card, .hero, .metrics, .s-list').forEach(el => {
     if (el.dataset.rbDone) return;
     const host = takePlace(el);
     const nodes = [...el.childNodes], cls = el.className, id = el.id, style = attrsOf(el), hidden = el.hidden;

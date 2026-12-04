@@ -3,11 +3,12 @@ const OWNER = '{{NAME}}';
 // The galaxy look (Mycelium).
 
 import { galaxy as mycelium } from './galaxies/mycelium.js';
-import { renderSchool, personalCountdowns } from './school.js';
+import { renderSchool, personalCountdowns, configureSchool } from './school.js';
 import { gauge } from './gauge.js';
 import { initFx, splitReveal } from './fx.js';
 import { initWheel } from './wheel.js';
 import { initPop } from './pop.js';
+import { renderCourses } from './courses.js';
 
 const $ = s => document.querySelector(s);
 const main = $('#main'), drawer = $('#drawer');
@@ -18,7 +19,7 @@ const gi = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" str
 const GI = { out: gi('<path d="M5 12h14"/>'), in: gi('<path d="M5 12h14M12 5v14"/>'), reset: gi('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
   pause: gi('<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>'), play: gi('<path d="M6 3l14 9-14 9z"/>'), back: gi('<path d="m15 18-6-6 6-6"/>'),
   full: gi('<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>') };
-let G = null, D = {}, S = [], SCH = {}, A = {}, view = '', galaxyApi = null, galaxyEl = null, PINS = [], openId = null;
+let G = null, D = {}, S = [], SCH = {}, A = {}, view = '', galaxyApi = null, galaxyEl = null, PINS = [], CLS = {}, openId = null;
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const recents = () => store.get('brain.recent', []).filter(id => G.notes.some(n => n.id === id));
 const noteById = id => G.notes.find(n => n.id === id);
@@ -263,7 +264,7 @@ function actions(q) {
     { label: 'Random note', hint: 'Action', run: () => { const v = G.notes.filter(n => n.id.startsWith('v/')); openNote(v[Math.floor(Math.random() * v.length)].id); } },
     { label: 'Clip a web page…', hint: 'Action', run: () => clipURL(prompt('Web address to clip into 50 Wiki/Sources')?.trim()) },
     { label: 'Show orphan notes (no links in or out)', hint: 'Action', run: () => { location.hash = 'notes'; setTimeout(() => views.notes('Orphans'), 0); } },
-    go('Dashboard', 'home'), go('Second Brain (galaxy)', 'galaxy'), go('School', 'school'), go('Projects', 'projects'), go('Claude memory', 'memory'), go('All notes', 'notes'), go('Reminders (you\'s Assistant)', 'assistant'),
+    go('Dashboard', 'home'), go('Second Brain (galaxy)', 'galaxy'), go('School', 'school'), go('Courses', 'courses'), go('Play chess against the bot', 'courses/chess/play'), go('Projects', 'projects'), go('Claude memory', 'memory'), go('All notes', 'notes'), go('Reminders (you\'s Assistant)', 'assistant'),
   ].filter(a => !q || fuzzy(a.label, q));
 }
 function palette() {
@@ -482,6 +483,7 @@ const views = {
   },
 
   school() { renderSchool(main, { SCH, esc, inline, post }); },
+  courses() { renderCourses(main, location.hash.slice(1).split('/')); },
 
   projects() {
     const notes = G.notes.filter(n => n.cluster === 'Projects').sort((a, b) => b.mtime - a.mtime);
@@ -623,10 +625,11 @@ if (!REDUCED) addEventListener('pointermove', e => {
   const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
 }, { passive: true });
 
-initFx(); initWheel(); initPop(() => { if (view !== 'galaxy') { window.ReactBits?.markFresh(); views[view](); } });
+initFx(); initWheel(); initPop(() => { if (view !== 'galaxy' && view !== 'courses') { window.ReactBits?.markFresh(); views[view](); } });
 async function boot() {
   try {
-    [G, D, SCH, A, PINS] = await Promise.all([api('/api/graph'), api('/api/dash').catch(() => ({})), api('/api/school').catch(() => ({})), api('/api/assistant').catch(() => ({})), api('/api/pins').catch(() => [])]);
+    [G, D, SCH, A, PINS, CLS] = await Promise.all([api('/api/graph'), api('/api/dash').catch(() => ({})), api('/api/school').catch(() => ({})), api('/api/assistant').catch(() => ({})), api('/api/pins').catch(() => []), api('/api/classes').catch(() => ({}))]);
+    configureSchool(CLS);
     S = SCH.tasks || [];
   } catch {
     main.innerHTML = '<p class="pad">Brain could not reach its server. Run <code>brain</code> in Terminal to start it, then reload.</p>'; return;
@@ -649,6 +652,6 @@ async function refreshData() {
   D = d; SCH = sch; A = a; S = SCH.tasks || [];
   $('#sync').textContent = D.updated ? `Assistant data from ${ago(Date.parse(D.updated))}` : '';
   const busy = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || !drawer.hidden || (view === 'school' && (() => { try { return localStorage.getItem('school.tab') === 'study'; } catch { return false; } })()); // don't reset a practice quiz
-  if (changed && !busy && view !== 'galaxy') views[view]();
+  if (changed && !busy && view !== 'galaxy' && view !== 'courses') views[view]();
 }
 boot();

@@ -1,1 +1,1 @@
-{ "name": "brain", "private": true, "type": "module", "scripts": { "start": "node server.js", "test": "node --test test.js && python3 -m unittest discover -s tests -p 'test_*.py'" } }
+{ "name": "brain", "private": true, "type": "module", "scripts": { "start": "node server.js", "test": "node --test test.js test-courses.js && python3 -m unittest discover -s tests -p 'test_*.py'" } }

@@ -449,7 +449,23 @@ async function freshDash() {
   return readJSON(DASH, null);
 }
 // The routines' tasks, with Canvas's live status laid over them and new Canvas items added.
+// Assignments you add by hand in Brain (data/local/manual-tasks.json): for anything Canvas and Classroom can't show you.
+const MANUAL = path.join(HERE, 'data/local/manual-tasks.json');
+const manualTasks = () => { const a = readJSON(MANUAL, []); return Array.isArray(a) ? a.filter(t => t && typeof t.id === 'string' && t.title) : []; };
+const saveManual = a => { fs.mkdirSync(path.dirname(MANUAL), { recursive: true }); fs.writeFileSync(MANUAL, JSON.stringify(a, null, 1)); };
+export function addManualTask(b) {
+  const title = String(b.title || '').trim().slice(0, 160), due = /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : '';
+  if (!title) throw new Error('Give the assignment a name.');
+  const t = { id: 'man-' + crypto.randomBytes(5).toString('hex'), title, cls: String(b.cls || '').slice(0, 100), due, kind: ['assignment', 'quiz', 'test'].includes(b.kind) ? b.kind : 'assignment', manual: true, added: new Date().toISOString() };
+  saveManual([...manualTasks(), t]); return t;
+}
+export function removeManualTask(id) { const a = manualTasks(); if (!a.some(t => t.id === id)) return false; saveManual(a.filter(t => t.id !== id)); return true; }
 export async function liveSchool() {
+  const r = await liveSchoolCore(), done = readJSON(DONE, {});
+  const mine = manualTasks().map(t => ({ ...t, source: 'Added by you', done: t.id in done ? !!done[t.id] : !!t.done }));
+  return { ...r, tasks: [...r.tasks, ...mine] };
+}
+async function liveSchoolCore() {
   const base = schoolData(), [cv, gc, gm] = await Promise.all([canvasLive(), classroomLive(), classroomMail()]), done = readJSON(DONE, {});
   // Classroom items: match the routines' tasks by class + title (their ids differ), else add them.
   const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -522,6 +538,8 @@ async function write(req, url, json) {
     fs.mkdirSync(path.dirname(DONE), { recursive: true }); fs.writeFileSync(DONE, JSON.stringify(done, null, 1));
     return json({ ok: true });
   }
+  if (url.pathname === '/api/task-add') { try { return json({ ok: true, task: { ...addManualTask(b), source: 'Added by you', done: false } }); } catch (e) { return json({ error: e.message }, 400); } }
+  if (url.pathname === '/api/task-remove') return removeManualTask(String(b.id || '')) ? json({ ok: true }) : json({ error: 'That assignment was not added by hand, so Brain will not remove it.' }, 404);
   if (url.pathname === '/api/note-save') { // overwrite an existing note
     const abs = safeRel(b.rel);
     if (!abs || !fs.existsSync(abs) || typeof b.text !== 'string') return json({ error: 'Brain can only save notes that already exist in your notes folder.' }, 400);
@@ -652,6 +670,7 @@ export async function handler(req, res) {
       if (fs.existsSync(REMINDERS())) d.reminders = liveReminders(fs.readFileSync(REMINDERS(), 'utf8'));
       return json(d);
     }
+    if (url.pathname === '/api/classes') return json(readJSON(path.join(HERE, 'data/local/classes.json'), {})); // your classes and bell times (private, not in the repo)
     if (url.pathname === '/api/school') return json(await liveSchool());
     if (url.pathname === '/api/refresh') { clearLive(); return json({ ok: true }); }
     if (url.pathname === '/api/assistant') return json(assistantData());
