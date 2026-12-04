@@ -322,12 +322,6 @@ function dueBadge(t) {
   return d < 0 ? '<span class="pill bad">Past due</span>' : d === 0 ? '<span class="pill warn">Today</span>' : d === 1 ? '<span class="pill warn">Tomorrow</span>' : `<span class="pill">${d} days</span>`;
 }
 // "Next up": the one thing to do next, with a big dial that fills as the deadline gets closer (red once it is past due).
-// The painting banner (React Bits DitherVeil draws it): the current painting as 1-bit dither that your pointer burns through to colour
-function veilHTML() {
-  const f = artCur || ART[0]?.f; if (!f) return '';
-  const cap = (ART.find(x => x.f === f)?.cap || '').replace(/,\s*[^,]*\([^)]*\)[^,]*$/, '');
-  return `<section class="veil" data-src="/art?f=${encodeURIComponent(f)}" aria-hidden="true"><div class="veil-art"></div><p class="veil-cap">${esc(cap)}</p></section>`;
-}
 function heroHTML(tasks, late) {
   const next = late[0] || tasks[0];
   if (!next) return `<section class="hero clear"><div class="hero-main"><p class="hero-k">Next up</p><h2 class="hero-t">Clear track</h2><p class="hero-m">Nothing is due. A good time to get ahead or review notes.</p></div>${gauge(1, 1, { size: 'xl', flag: 'ok', wordmark: true, labels: ['7+', '5', '3', '1', '0'], redline: false, center: '<span class="dial-n">0</span><span class="dial-u">due</span>' })}</section>`;
@@ -385,7 +379,6 @@ const views = {
       <header class="home-head"><div><h1>${greeting()}, ${OWNER}.</h1>
         <p class="sub">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · ${fullN(G.notes.length)} notes · ${fullN(G.links.length)} links</p></div>
         <div class="home-actions"><button class="btn" data-palette>Quick open <kbd>⌘K</kbd></button><button class="btn" id="hcap">Capture</button><button class="btn" id="hday">Daily note</button></div></header>
-      ${veilHTML()}
       ${heroHTML(tasks, late)}
       ${weekHTML(tasks)}
       <div class="metrics">
@@ -582,12 +575,12 @@ function showArt() {
   const src = '/art?f=' + encodeURIComponent(a.f), img = new Image();
   img.onload = () => {
     artCur = a.f;
-    if (view === 'home' && $('.veil')?.dataset.src !== src) views.home(); // keep the banner on the same painting as the background
+    window.ReactBits?.background(src); // React Bits DitherVeil: the painting as 1-bit dither that the pointer burns through to the picture
     const host = $('#bgart'), l = document.createElement('div');
     l.className = 'l'; l.style.backgroundImage = `url("${src}")`; host.append(l);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       l.classList.add('on');
-      setTimeout(() => [...host.children].forEach(x => x !== l && x.remove()), 1000);
+      setTimeout(() => [...host.children].forEach(x => x !== l && !x.classList.contains('veilbg') && x.remove()), 1000);
     }));
     const m = a.cap.match(/^(.*?),\s*([^,]*\([^)]*\)[^,]*)$/) || [null, a.cap, ''];
     $('#ptitle').textContent = m[1]; $('#pby').textContent = m[2]; $('#plaque').hidden = false;

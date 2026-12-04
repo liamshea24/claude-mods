@@ -500,16 +500,7 @@ p, li { text-wrap: pretty; }
 .wheelwrap + .gear { margin-top: 8px; }
 @media (max-height: 700px), (max-width: 760px) { .wheelwrap { display: none; } .wheelwrap + .gear { margin-top: auto; } }
 
-/* =====================================================================
-   Painting banner (React Bits DitherVeil): a 1-bit dithered copy of the current painting; the pointer burns through to colour
-   ===================================================================== */
-.veil { position: relative; height: 176px; margin: 0 0 16px; border-radius: var(--r, 16px); overflow: hidden; isolation: isolate;
-  background: #070b14; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 18px 40px -22px rgba(0,0,0,.8); }
-.veil-art { position: absolute; inset: 0; }
-.veil::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7,11,20,0) 55%, rgba(7,11,20,.78)); }
-.veil-cap { position: absolute; z-index: 2; left: 18px; bottom: 12px; margin: 0; font: italic 600 15px/1 var(--serif); letter-spacing: .02em; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.7); pointer-events: none; }
-.veil-cap::before { content: ""; display: inline-block; width: 22px; height: 3px; margin-right: 10px; vertical-align: 3px; background: linear-gradient(90deg, #EDEDEF 50%, var(--pop) 50%); }
-@media (max-width: 760px) { .veil { height: 120px; } }
+
 
 
 /* =====================================================================
@@ -570,3 +561,66 @@ kbd { font-family: var(--sans); font-weight: 600; letter-spacing: .04em; }
 #bgart .l { filter: grayscale(1) brightness(.46) contrast(1.05); }
 #bgart::after { background: linear-gradient(rgba(var(--scrim),.38), rgba(var(--scrim),.74)); }
 .home-head h1, .home-head .sub, .page > h1, .page > .sub { text-shadow: 0 1px 14px rgba(0,0,0,.65); }
+
+/* =====================================================================
+   Clean pass: flat dark glass boxes, hairline borders, upright Geist type. The car theme is down to a few quiet touches
+   (the wheel and the chequered strip in the sidebar, the gear readout).
+   ===================================================================== */
+:root { --sans: 'Geist', -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; --serif: var(--sans); --hair: rgba(255,255,255,.09); --box: rgba(10,10,12,.5); }
+
+/* the painting behind the page: DitherVeil canvas, dimmed */
+.veilbg { position: absolute; inset: 0; filter: brightness(.7); }
+html.has-veil #bgart .l { display: none; }
+
+/* boxes */
+.card, .metrics, .hero, .hero.warn, .hero.crit, .hero.clear, .summary, .side, .gear, .plaque, .wk, .drawer, .results {
+  background-image: none; background-color: var(--box); border: 1px solid var(--hair); box-shadow: none; border-radius: 16px;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.card, .metrics, .hero { padding: 22px 24px; }
+.summary { border-left: 1px solid var(--hair); }
+.wk, .wk.hot { background-image: none; box-shadow: none; border-radius: 12px; }
+.wk[class*="due"], .wk.hot { box-shadow: inset 0 -2px 0 var(--pop); }
+.wk.hot { background-color: var(--box); }
+.hero.warn::after, .hero.crit::after, .hero.clear::after { display: none; }
+.gear { border-radius: 12px; }
+.side::after { height: 6px; opacity: .45; }
+.rb-card { --spotlight-card-shadow: none; }
+
+/* ring meters */
+.gauge.ring { --lit: var(--pop); }
+.gauge.ring svg { filter: none; }
+.gauge.ring .trk, .gauge.ring .lit { stroke-width: 5.4; stroke-linecap: round; }
+.gauge.ring .trk { stroke: rgba(255,255,255,.11); }
+.gauge.ring .lit { stroke: var(--lit); filter: none; }
+.gauge.ring .head { fill: #fff; filter: none; }
+.gauge.ring .ticks line { stroke: rgba(255,255,255,.22); stroke-width: .6; }
+.gauge.ring .ticks line.mj { stroke: rgba(255,255,255,.55); stroke-width: 1; }
+.gauge.ring.xl { width: 176px; height: 176px; }
+.gauge.ring.xl .trk, .gauge.ring.xl .lit { stroke-width: 4.4; }
+.gauge.ring.xl .head { r: 3.2px; }
+.gauge.xl .dial-n { top: 50%; bottom: auto; transform: translate(-50%, -58%); min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; font: 600 52px/1 var(--sans); font-style: normal; letter-spacing: -.03em; text-shadow: none; }
+.gauge.xl .dial-u { top: calc(50% + 24px); bottom: auto; font: 500 13px/1 var(--sans); color: var(--muted); letter-spacing: .02em; }
+
+/* type: upright and clear */
+body { font-feature-settings: "tnum" 1, "cv11" 1; letter-spacing: -.003em; }
+h1 { font: 600 36px/1.1 var(--sans); letter-spacing: -.028em; font-style: normal; }
+.home-head h1 { font-size: 42px; }
+.brand { font: 600 18px/1 var(--sans); letter-spacing: -.01em; text-transform: none; font-style: normal; }
+.card h2, .lbl, h2 { font: 500 13.5px/1.25 var(--sans); letter-spacing: -.003em; text-transform: none; color: rgba(255,255,255,.66); }
+.card h2::before { display: none; }
+.card h2 .n { letter-spacing: 0; color: var(--faint); font-weight: 400; }
+.metric > span:first-child { font: 500 13px/1.3 var(--sans); letter-spacing: -.003em; text-transform: none; }
+.metric b, .wk b { font-style: normal; font-weight: 600; letter-spacing: -.035em; }
+.metric b { font-size: 42px; }
+.hero-t { font: 600 34px/1.08 var(--sans); letter-spacing: -.028em; font-style: normal; }
+.hero-k { font: 500 13px/1 var(--sans); letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.66); }
+.hero-k::before { width: 7px; height: 7px; margin-right: 9px; border-radius: 50%; vertical-align: 1px; background: var(--pop); }
+.hero-m { letter-spacing: 0; }
+.dial-n, .gauge .dial-n { font-style: normal; }
+.side nav a { font: 450 14.5px/1.2 var(--sans); letter-spacing: -.005em; }
+.side nav a[aria-current] { font-weight: 600; }
+.btn, .chips button, .s-tabs button, .art-tools button { font: 500 13px/1.2 var(--sans); letter-spacing: 0; }
+.sub { letter-spacing: 0; }
+.rows .day, .hero-then .day { font-weight: 500; letter-spacing: 0; }
+kbd { font-family: var(--sans); font-weight: 500; letter-spacing: 0; }
+.plaque { font-style: normal; }
