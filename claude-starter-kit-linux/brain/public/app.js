@@ -6,6 +6,7 @@ import { galaxy as mycelium } from './galaxies/mycelium.js';
 import { renderSchool, personalCountdowns } from './school.js';
 import { gauge } from './gauge.js';
 import { initFx, splitReveal } from './fx.js';
+import { initWheel } from './wheel.js';
 
 const $ = s => document.querySelector(s);
 const main = $('#main'), drawer = $('#drawer');
@@ -620,7 +621,7 @@ if (!REDUCED) addEventListener('pointermove', e => {
   const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
 }, { passive: true });
 
-initFx();
+initFx(); initWheel();
 async function boot() {
   try {
     [G, D, SCH, A, PINS] = await Promise.all([api('/api/graph'), api('/api/dash').catch(() => ({})), api('/api/school').catch(() => ({})), api('/api/assistant').catch(() => ({})), api('/api/pins').catch(() => [])]);
