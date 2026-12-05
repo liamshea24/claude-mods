@@ -44,7 +44,10 @@ export function initWheel() {
   const COL = [[236, 236, 240], [150, 155, 165], [212, 255, 58], [190, 192, 198]];
   const refreshPop = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--pop-rgb').split(',').map(Number); if (v.length === 3 && v.every(Number.isFinite)) COL[2] = v; };
   refreshPop(); addEventListener('brain-pop', refreshPop);
+  let drawn = 0;
   function frame(now) {
+    if (now - drawn < 30) { raf = requestAnimationFrame(frame); return; } // about 30 frames a second is plenty for a slow spin
+    drawn = now;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     boost *= Math.pow(.02, dt); // eases back to idle
     const target = (calm ? 0 : .35) + boost + (hover ? 2.2 : 0);

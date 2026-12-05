@@ -9,7 +9,13 @@ import Magnet from './components/Magnet.jsx';
 import ClickSpark from './components/ClickSpark.jsx';
 import CountUp from './components/CountUp.jsx';
 import ShinyText from './components/ShinyText.jsx';
-import DitherVeil from './components/DitherVeil.jsx';
+import Silk from './components/Silk.jsx';
+import Aurora from './components/Aurora.jsx';
+import Iridescence from './components/Iridescence.jsx';
+import Galaxy from './components/Galaxy.jsx';
+import Threads from './components/Threads.jsx';
+import LightRays from './components/LightRays.jsx';
+import DarkVeil from './components/DarkVeil.jsx';
 import GlassSurface from './components/GlassSurface.jsx';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,9 +51,13 @@ function takePlace(el) {
 // ---- Liquid Glass (React Bits GlassSurface) ----
 // Chromium bends what is behind the panel (SVG displacement); other browsers get the frosted version of the same look.
 // If the machine is slow while the pointer moves, the bending is switched off and the frosted look stays.
-let refract = true; try { if (localStorage.getItem('brain.refract') === 'off') refract = false; } catch {}
+// "Smooth" (the default) draws panels as plain translucent CSS, which is cheap. "Fancy" adds the bending glass layer and blur, which looks richer but
+// asks a lot of the graphics chip, so it is opt-in. The sidebar button switches between them.
+let fancy = false; try { fancy = localStorage.getItem('brain.glass') === 'fancy'; } catch {}
+let refract = fancy;
 const radiusOf = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16;
 function Glass({ radius, panel }) {
+  if (!fancy) return null;
   return <GlassSurface width="100%" height="100%" borderRadius={radius} borderWidth={0.06} brightness={55} opacity={0.93} blur={panel ? 10 : 8} displace={0.4}
     backgroundOpacity={panel ? 0.05 : 0.09} saturation={1.5} distortionScale={panel ? -150 : -90} redOffset={0} greenOffset={8} blueOffset={16}
     refraction={panel && refract} style={{ position: 'absolute', inset: 0, zIndex: -1 }} />;
@@ -69,7 +79,7 @@ function glassButtons(scope) {
 (function guard() {
   let last = 0, n = 0, sum = 0, waiting = false;
   addEventListener('pointermove', () => {
-    if (waiting || !refract) return; waiting = true;
+    if (waiting || !refract || !fancy) return; waiting = true;
     requestAnimationFrame(t => { waiting = false; if (last && t - last < 100) { sum += t - last; n++; if (n >= 80) { if (sum / n > 30) { refract = false; try { localStorage.setItem('brain.refract', 'off'); } catch {} redraws.forEach(f => f()); } n = 0; sum = 0; } } last = t; });
   }, { passive: true });
 })();
@@ -124,24 +134,40 @@ function greeting(scope) {
 // The page background: the current painting as a DitherVeil. The pointer burns through the 1-bit dither to the picture.
 // The veil sits behind the page, so pointer events are passed on to it from the window.
 let bgRoot = null, bgHost = null, bgSrc = '';
-function background(src) {
-  if (bgSrc === src) return true;
+// ---- animated backgrounds (React Bits). Drawn small and stretched up: they are soft, so nobody can tell, and it costs a fraction of the work. ----
+const LOW = 0.6;
+const BG = {
+  silk: () => <Silk color="#5d6068" sheenColor="#ffffff" speed={3} scale={1.15} noiseIntensity={1.1} sheen={0.55} depth={0.5} glow={0.25} dpr={LOW} />,
+  aurora: () => <Aurora colorStops={[pop(), '#ffffff', '#5b616b']} amplitude={1} blend={0.6} speed={0.7} height={0.6} glow={0.5} layers={2} dpr={LOW} />,
+  iridescence: () => <Iridescence color={[0.3, 0.3, 0.34]} speed={0.5} resolution={0.4} brightness={1.05} amplitude={0.12} />,
+  galaxy: () => <Galaxy saturation={0} density={0.8} starSpeed={0.25} glowIntensity={0.25} layers={3} dpr={LOW} starColors={['#ffffff', pop()]} />,
+  threads: () => <Threads color={[0.9, 0.9, 0.95]} accentColor={[...(getComputedStyle(document.documentElement).getPropertyValue('--pop-rgb').split(',').map(n => +n / 255))]} amplitude={1.5} lineCount={60} speed={0.5} brightness={1.1} />,
+  rays: () => <LightRays raysColor="#ffffff" raysSpeed={0.7} lightSpread={0.6} rayLength={3} glow={0.5} intensity={0.9} maxDevicePixelRatio={LOW} />,
+  darkveil: () => <DarkVeil color={pop()} speed={0.4} quality={0.4} dpr={LOW} brightness={0.9} />,
+};
+let bgKind = null, bgRedraw = null;
+function background(kind) {
+  if (!BG[kind]) kind = 'silk';
   const host = document.getElementById('bgart'); if (!host) return false;
+  let ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2') || !!document.createElement('canvas').getContext('webgl'); } catch {}
+  if (!ok) return false;
   if (!bgRoot) {
-    let ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch {}
-    if (!ok) return false;
     bgHost = document.createElement('div'); bgHost.className = 'veilbg'; host.prepend(bgHost); bgRoot = createRoot(bgHost);
-    const fwd = (type, e) => bgHost.firstElementChild && bgHost.dispatchEvent(new PointerEvent(type, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType, button: e.button, bubbles: false }));
-    addEventListener('pointermove', e => fwd('pointermove', e), { passive: true });
-    addEventListener('pointerdown', e => { if (!e.target.closest?.('a, button, input, textarea, select, label, .card, .hero, .metrics, .side, .top')) fwd('pointerdown', e); }, { passive: true });
-    document.documentElement.addEventListener('pointerleave', e => fwd('pointerleave', e));
+    addEventListener('brain-pop', () => bgRedraw?.());
   }
-  bgSrc = src;
-  flushSync(() => bgRoot.render(<DitherVeil key={src} src={src} fit="cover" pattern="bayer" pixelSize={3} palette="duotone" inkColor="#050505" paperColor="#dcdce0"
-    contrast={1.3} brightness={0.06} revealRadius={230} softness={0.75} linger={1.8} rim={0.35} rimColor={pop()} wander={false} clickBurst />));
+  bgKind = kind;
+  bgRedraw = () => flushSync(() => bgRoot.render(<React.Fragment key={bgKind}>{BG[bgKind]()}</React.Fragment>));
+  bgRedraw();
   document.documentElement.classList.add('has-veil');
   return true;
 }
+function setGlass(on) {
+  fancy = !!on; refract = fancy;
+  try { localStorage.setItem('brain.glass', fancy ? 'fancy' : 'smooth'); } catch {}
+  document.documentElement.classList.toggle('lite', !fancy);
+  redraws.forEach(f => f());
+}
+document.documentElement.classList.toggle('lite', !fancy);
 
 let spark = null;
 function sparkLayer() {
@@ -170,4 +196,4 @@ function watch(main) {
   enhance(main);
 }
 
-window.ReactBits = { enhance, watch, sparkLayer, background, markFresh: () => { fresh = true; } };
+window.ReactBits = { enhance, watch, sparkLayer, background, setGlass, glass: () => fancy, markFresh: () => { fresh = true; } };

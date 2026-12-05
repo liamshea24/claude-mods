@@ -569,27 +569,19 @@ const views = {
   },
 };
 
-// ---------- painting (same Gallery paintings as the desktop) ----------
-let ART = [], artCur = '';
-function showArt() {
-  if (!ART.length) return;
-  const pool = ART.length > 1 ? ART.filter(a => a.f !== artCur) : ART, a = pool[Math.floor(Math.random() * pool.length)];
-  const src = '/art?f=' + encodeURIComponent(a.f), img = new Image();
-  img.onload = () => {
-    artCur = a.f;
-    window.ReactBits?.background(src); // React Bits DitherVeil: the painting as 1-bit dither that the pointer burns through to the picture
-    const host = $('#bgart'), l = document.createElement('div');
-    l.className = 'l'; l.style.backgroundImage = `url("${src}")`; host.append(l);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      l.classList.add('on');
-      setTimeout(() => [...host.children].forEach(x => x !== l && !x.classList.contains('veilbg') && x.remove()), 1000);
-    }));
-    const m = a.cap.match(/^(.*?),\s*([^,]*\([^)]*\)[^,]*)$/) || [null, a.cap, ''];
-    $('#ptitle').textContent = m[1]; $('#pby').textContent = m[2]; $('#plaque').hidden = false;
-  };
-  img.src = src;
+// ---------- animated backgrounds (React Bits). The button cycles through them and remembers your pick ----------
+const BGS = [['silk', 'Silk'], ['aurora', 'Aurora'], ['iridescence', 'Iridescent'], ['galaxy', 'Galaxy'], ['threads', 'Threads'], ['rays', 'Light rays'], ['darkveil', 'Dark veil']];
+function setBg(kind, say) {
+  const i = Math.max(0, BGS.findIndex(b => b[0] === kind)), [k, name] = BGS[i];
+  const ok = window.ReactBits?.background(k);
+  store.set('brain.bg', k);
+  $('#artbtn').textContent = 'Background: ' + name;
+  if (say) toast(ok === false ? 'Your browser cannot draw this background (WebGL is off).' : name + ' background');
 }
-$('#artbtn').onclick = showArt;
+$('#artbtn').onclick = () => { const cur = BGS.findIndex(b => b[0] === store.get('brain.bg', 'silk')); setBg(BGS[(cur + 1) % BGS.length][0], true); };
+// Smooth glass is plain CSS and fast on any machine. Fancy adds bending glass and blur, which asks a lot of the graphics chip.
+function glassLabel() { $('#glassbtn').textContent = 'Glass: ' + (window.ReactBits?.glass() ? 'Fancy' : 'Smooth'); }
+$('#glassbtn').onclick = () => { window.ReactBits?.setGlass(!window.ReactBits.glass()); glassLabel(); toast(window.ReactBits.glass() ? 'Fancy glass is on. If Brain feels slow, switch back to Smooth.' : 'Smooth glass is on.'); };
 
 function route() {
   const v = (location.hash.slice(1) || 'home').split('/')[0];
@@ -635,7 +627,7 @@ async function boot() {
     main.innerHTML = '<p class="pad">Brain could not reach its server. Run <code>brain</code> in Terminal to start it, then reload.</p>'; return;
   }
   $('#sync').textContent = D.updated ? `Assistant data from ${ago(Date.parse(D.updated))}` : '';
-  api('/api/art').then(a => { ART = a; showArt(); }).catch(() => {});
+  setBg(store.get('brain.bg', 'silk')); glassLabel();
   window.ReactBits?.watch(main); window.ReactBits?.sparkLayer();
   addEventListener('hashchange', route); route();
   setTimeout(refreshData, 20e3); setInterval(refreshData, 60e3); // the server refreshes Canvas, Gmail and usage in the background

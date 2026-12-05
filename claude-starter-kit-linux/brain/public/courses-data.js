@@ -48,6 +48,7 @@ const cyber = {
       ['code', 'pwd                          # where am I?\nls -la                       # list everything, with permissions\ncd ~/Documents               # move around\ncat notes.txt                # print a file\ngrep -i "error" log.txt      # lines that contain a word\ncat log.txt | grep error | wc -l   # pipe: count them\nchmod 754 report.txt         # who can read, write, run\nsudo apt update              # one command as administrator\nman grep                     # the manual for any command'],
       ['p', 'The pipe (|) is the idea to remember. It feeds one command\'s output into the next, so small tools combine into big ones.'],
       ['fig', dg.permBits(), 'Permissions are three numbers added from 4, 2 and 1.'],
+      ['link', '#courses/cyber/terminal', 'Practice in the terminal: 14 missions'],
       ['tip', 'OverTheWire\'s Bandit game teaches all of this by making you log into a practice server and hunt for hidden passwords with these commands. It is free, legal and built for beginners: overthewire.org/wargames/bandit.'],
     ], quiz: [
       ['chmod 754 gives the group which rights?', ['Read, write, run', 'Read and run', 'Read only', 'None'], 1, 'The middle number is 5 = 4 + 1: read and run, no write.'],
@@ -92,6 +93,7 @@ const cyber = {
       ['p', 'The oldest cipher shifts each letter along the alphabet. With a shift of 3, HELLO becomes KHOOR.'],
       ['code', 'echo "HELLO" | tr \'A-Z\' \'D-ZA-C\'     # KHOOR'],
       ['p', 'It is trivial to break because there are only 25 shifts to try. Modern keys have 2^128 or more possibilities, which is why guessing them is hopeless.'],
+      ['link', '#courses/cyber/toolbox', 'Open the toolbox: Caesar cipher, base64, hashing and a password tester'],
       ['warn', 'Never invent your own encryption for anything real. Use well-tested libraries. Clever homemade schemes get broken.'],
     ], quiz: [
       ['Which problem do public keys solve?', ['Speed', 'Sharing a secret with a stranger over an open network', 'Storing passwords'], 1, 'You can publish the locking key to everyone and keep the unlocking key secret.'],
@@ -321,4 +323,102 @@ const chess = {
   ],
 };
 
-export const COURSES = [chess, cyber, car];
+
+const ai = {
+  id: 'ai', title: 'Using AI well', tag: 'AI skills', blurb: 'What chatbots really are, how to talk to them so they actually help, how to learn with them without cheating, and how to check what they say.', accent: 'spark',
+  lessons: [
+    { id: 'what', title: 'What AI chatbots actually are', mins: 6, blocks: [
+      ['p', 'A chatbot like Claude is a language model: a program trained on a huge amount of text to predict what words should come next. That sounds simple, but it is enough to explain ideas, write, translate, help with code and work through problems.'],
+      ['fig', dg.flow([['Your message', 'Whatever you type'], ['Tokens', 'Cut into small chunks of words'], ['The model predicts', 'One piece at a time, from patterns it learned', 1], ['The reply', 'Built up word by word']], 'How a chatbot answers'), 'It is not looking things up. It is writing the most fitting continuation.'],
+      ['h', 'What it is good at'],
+      ['ul', ['Explaining the same idea in different ways until one clicks.', 'Brainstorming, drafting and editing.', 'Summarizing long text and making practice questions.', 'Helping you write and debug code.']],
+      ['h', 'Where it goes wrong'],
+      ['ul', ['It can sound completely sure while being wrong. People call this a hallucination.', 'It may not know recent events, unless it has a search tool turned on.', 'It starts each new chat knowing nothing about you, unless memory is on.', 'It can slip on exact arithmetic or counting.']],
+      ['tip', 'Think of it as a very well-read tutor who sometimes bluffs. Brilliant help, but you stay in charge of checking.'],
+    ], quiz: [
+      ['What does a language model mostly do?', ['Looks answers up on the internet', 'Predicts which words should come next', 'Stores a copy of every website'], 1, 'It writes the most fitting continuation, based on patterns learned in training.'],
+      ['What is a hallucination?', ['A confident answer that is actually wrong', 'A picture the AI draws', 'A slow reply'], 0, 'The answer sounds right, which is exactly why you must check it.'],
+      ['You open a new chat. What does the AI know about you?', ['Everything you ever did online', 'Only what you tell it, plus any memory you turned on', 'Your grades'], 1, 'It starts fresh each time.'],
+    ] },
+    { id: 'prompting', title: 'How to talk to AI: the five-part prompt', mins: 8, blocks: [
+      ['p', 'Vague in, vague out. A good prompt tells the AI who it is helping, what you want and what a good answer looks like. Five parts cover almost everything.'],
+      ['fig', dg.stack([['Goal', 'Why you are asking, and who you are', 1], ['Context', 'What it needs to know: the class, the level, what you already tried'], ['Task', 'The one thing you want done'], ['Format', 'How the answer should look: length, steps, a table, a quiz'], ['Limits', 'What to avoid or keep, and when to stop and ask me']], 'The five parts of a prompt'), 'You do not need all five every time, but each one removes guessing.'],
+      ['h', 'The same question, two ways'],
+      ['code', 'Weak:\n  explain the three branches of government\n\nStrong:\n  I am a high school sophomore studying for an AP Gov quiz on Monday.\n  Explain the three branches of government and how they check each other.\n  Use short paragraphs and one real example for each.\n  Then ask me three practice questions, one at a time, and wait for\n  my answer before telling me if I am right.'],
+      ['p', 'The strong one gets a tailored explanation and turns the AI into a quiz coach. Try building your own below.'],
+      ['promptlab'],
+    ], quiz: [
+      ['Which part of a prompt says how the answer should look?', ['Goal', 'Context', 'Format', 'Limits'], 2, 'Format covers length, steps, tables, quizzes and so on.'],
+      ['Which prompt is better?', ['help with my essay', 'I am writing a 5-paragraph essay for English 10 on The Great Gatsby. Here is my thesis. Point out the weakest argument and ask me a question about it, but do not rewrite it.', 'write my essay on Gatsby'], 1, 'It gives the goal, context, task and limits. The last option also asks the AI to do your thinking for you.'],
+      ['Why give the AI context?', ['It makes the reply slower', 'It cannot guess your class, level or what you already tried', 'It is polite'], 1, 'It knows nothing about your situation unless you say.'],
+    ] },
+    { id: 'techniques', title: 'Techniques that work', mins: 8, blocks: [
+      ['p', 'Once you can write a clear prompt, a handful of tricks make the answers much better.'],
+      ['ul', ['Show an example. "Here is an answer I liked. Write the next one in the same style."', 'Ask it to think step by step for math and logic, so you can follow and check the reasoning.', 'Let it ask you questions. "Before you answer, ask me up to three questions."', 'Iterate. Reply with "shorter", "more concrete", "explain your second point".', 'Ask for options. "Give me three different ways to do this and the trade-offs."', 'Give it a role. "Act as a chess coach for a beginner."', 'Ask it to critique. "What is the weakest part of my answer?"', 'Start a new chat when one has wandered off track. Long, messy chats get confused.']],
+      ['code', 'You:  I want to get better at chess. Before you suggest anything,\n      ask me up to three questions about how I play.\nAI:   1. About what is your rating, or how long have you played? ...\nYou:  Around 800. I mostly lose by leaving pieces undefended.\nAI:   Then a daily blunder check will help more than openings. Here is\n      a three-step routine...'],
+      ['tip', 'The best prompt often ends with "ask me what you need to know". It turns a guess into a conversation.'],
+    ], quiz: [
+      ['What does "think step by step" help with?', ['Making the reply longer', 'Showing the reasoning so you can check it', 'Skipping the work'], 1, 'Visible steps are easier to spot mistakes in.'],
+      ['The chat has gone off track and the answers keep getting worse. What now?', ['Keep pushing in the same chat', 'Start a new chat and restate what you need', 'Switch off the computer'], 1, 'Long chats can pile up confusion. A fresh start with a clear prompt works better.'],
+      ['Which prompt ending turns a guess into a conversation?', ['Be quick.', 'Ask me what you need to know first.', 'Make it perfect.'], 1, 'Letting it ask you questions fills the gaps it would otherwise guess at.'],
+    ] },
+    { id: 'learning', title: 'Using AI to learn, not to cheat', mins: 7, blocks: [
+      ['p', 'AI can make you much better at a subject, or quietly stop you from learning it. The difference is who does the thinking.'],
+      ['fig', dg.steps([['Did I try the problem first?', 'Struggling for a few minutes is where learning happens'], ['Am I asking it to teach me or to do it for me?'], ['Would my teacher be fine with how I am using it?', 'Read your class and school rules'], ['Could I explain the result without the AI?', 'If not, go back and ask it to teach you']], 'Four questions before you ask'), 'If you can answer yes to all four, you are using it well.'],
+      ['h', 'Good uses'],
+      ['ul', ['"Quiz me on chapter 4, one question at a time."', '"Here is my attempt and where I got stuck. Do not solve it. Ask me guiding questions."', '"Explain this idea three different ways."', '"Make me a study plan for the next five days."', '"Check my reasoning after I have tried it."']],
+      ['h', 'Not okay'],
+      ['ul', ['Handing in its writing or answers as your own.', 'Using it on graded work when the rules say not to.', 'Copying sources it invented. Check that every source is real.']],
+      ['warn', 'Schools and teachers have different rules, and some work must be done without AI. If you are not sure, ask first. Breaking the rule costs far more than asking.'],
+    ], quiz: [
+      ['Which request uses AI to learn?', ['Write my history essay', 'I tried this math problem and got stuck here. Ask me guiding questions, do not solve it.', 'Give me the answers to the worksheet'], 1, 'You do the thinking and it coaches.'],
+      ['What should you do if you do not know whether AI is allowed on an assignment?', ['Use it and hope', 'Ask the teacher first', 'Use it but change a few words'], 1, 'Asking is free. A violation is not.'],
+    ] },
+    { id: 'verify', title: 'Checking what AI tells you', mins: 7, blocks: [
+      ['p', 'Because chatbots can be confidently wrong, checking is part of using them, not an extra. The good news is that it is quick once it is a habit.'],
+      ['fig', dg.flow([['Claim', 'Something it said that matters'], ['Is it checkable?', 'A fact, number or piece of code'], ['Second source', 'Textbook, official site, teacher', 1], ['Test it', 'Run the code, redo the math'], ['Keep or toss', 'Only keep what you can back up']], 'A quick way to check an answer'), 'The more it matters, the more you check.'],
+      ['ul', ['Ask for sources, then open them. Chatbots sometimes invent convincing-looking citations that do not exist.', 'Check facts against a textbook, an official site or your teacher.', 'Redo any math yourself, or use a calculator.', 'Run code and test it before you trust it.', 'Be extra careful with health, legal and money questions. Use it to understand, then ask a professional or adult.', 'Ask it: "How sure are you, and what could be wrong with this answer?"']],
+      ['tip', 'If an answer is surprising, specific and unsourced (a date, a quote, a statistic), that is exactly when to check.'],
+    ], quiz: [
+      ['The AI gives you a source link and a quote. What should you do?', ['Trust it, it has a citation', 'Open the source and make sure it exists and says that', 'Ask the AI if it is real'], 1, 'Invented citations are common. Go to the real page.'],
+      ['Which kind of question needs the most careful checking?', ['Rhyming words for a poem', 'Medicine dosage', 'A name for your chess club'], 1, 'The cost of being wrong is highest. Ask a professional.'],
+    ] },
+    { id: 'code', title: 'AI for coding, and Claude Code', mins: 9, blocks: [
+      ['p', 'Coding is where AI shines, because you can run the result and see if it works. A few habits separate people who learn from it from people who just paste.'],
+      ['ul', ['Paste the exact error message and the code, then say what you expected and what happened instead.', 'Ask it to explain the fix, line by line, so you learn the reason.', 'Work in small steps and test after each one.', 'Never run a command you do not understand, especially anything with sudo, rm, or curl piped into bash. Ask what it does first.', 'Ask "what does this change?" before you accept a change to your code.']],
+      ['code', 'Good prompt:\n  This Python script should print each line of notes.txt in capitals.\n  I get: AttributeError: \'list\' object has no attribute \'upper\'\n  Here is the code: ...\n  Explain what the error means and fix it, then show me how to test it.'],
+      ['h', 'Claude Code in your terminal'],
+      ['p', 'You already use it. Claude Code lives in your terminal, reads your project, edits files and runs commands, asking permission as it goes. It works best when you treat it like a teammate.'],
+      ['ul', ['Give it a clear goal and, for big jobs, ask it to make a plan first.', 'Read what it wants to change before you approve.', 'Commit your work often with git, so you can always go back.', 'Ask it to explain any part you do not follow.']],
+      ['warn', 'Never paste passwords, API keys or tokens into any chat. If you ever do by accident, change that password or key straight away.'],
+    ], quiz: [
+      ['What makes a good bug report to an AI?', ['"it broke"', 'The exact error, your code, what you expected and what happened', 'A screenshot of your desktop'], 1, 'The more precisely you describe the failure, the better the fix.'],
+      ['The AI suggests a command you do not understand. What do you do?', ['Run it, it is probably fine', 'Ask it to explain exactly what the command does before running it', 'Add sudo to be safe'], 1, 'Some commands delete files or open your machine to others.'],
+      ['Why commit often when using Claude Code?', ['So you can go back if a change goes wrong', 'It makes the code faster', 'It is required by Linux'], 0, 'Version control is your undo button.'],
+    ] },
+    { id: 'privacy', title: 'Privacy, safety and scams', mins: 7, blocks: [
+      ['p', 'Anything you type into a chatbot goes to a company\'s computers. Some services keep chats, and some let people review them to improve the product. Settings differ, so assume a chat is not a diary.'],
+      ['h', 'Do not paste'],
+      ['ul', ['Passwords, recovery codes, API keys or tokens.', 'Your home address, phone number, student ID or birth date.', 'Other people\'s private messages, photos or personal details.', 'Anything from a test or assignment that you are not allowed to share.']],
+      ['h', 'AI makes scams better'],
+      ['ul', ['Phishing messages are now well written, so spelling mistakes are no longer a clue. Check the link and the sender instead.', 'Voices and faces can be faked. If a message from someone you know asks for money or codes, call them back on a number you already have.', 'Agree a family code word for emergencies, and ask for it if a call sounds off.']],
+      ['p', 'And be decent with it: do not use AI to impersonate, bully or embarrass anyone. Fake images and voices can seriously hurt real people, and in many places they are illegal.'],
+      ['tip', 'A good rule: if you would not put it on a poster in the hallway, think twice before putting it into a chat.'],
+    ], quiz: [
+      ['Which one is safe to paste into a chatbot?', ['Your Wi-Fi password', 'A paragraph from a public Wikipedia article you want summarized', 'Your friend\'s private messages'], 1, 'Public text is fine. Passwords and other people\'s private details are not.'],
+      ['Someone calls in a voice that sounds like your cousin and asks you to send money. What do you do?', ['Send it quickly', 'Hang up and call your cousin back on their usual number', 'Ask them to text a photo'], 1, 'Voices can be cloned. Calling back on a number you already trust beats any amount of listening.'],
+    ] },
+    { id: 'projects', title: 'Build with it: projects and habits', mins: 8, blocks: [
+      ['p', 'The best way to get good is to use it on things you actually care about. Here are projects that fit what you are already doing.'],
+      ['ul', ['A study guide for each of your classes: paste your notes (not private info) and ask for a one-page summary plus 10 practice questions.', 'A chess coach: paste a game you lost and ask it to point out the first mistake, then quiz you on the position.', 'A car maintenance plan: tell it your car and mileage and ask what is due. Then check your manual.', 'A tiny script: rename a folder of files, or work out your grade from your scores. Ask it to explain each line.', 'A practice terminal sparring partner: ask it for new command line challenges after you finish the ones in Brain.']],
+      ['h', 'A routine that works'],
+      ['fig', dg.steps([['Try it yourself first', 'Even for five minutes'], ['Ask with the five parts', 'Goal, context, task, format, limits'], ['Check the answer', 'A second source, or test it'], ['Say what you learned', 'Write it in your own words in a Brain note']], 'A learning routine with AI'), 'The last step is the one that makes it stick.'],
+      ['tip', 'Keep a prompt library: when a prompt works well, save it in a Brain note with a title. In a month you will have your own toolbox.'],
+    ], quiz: [
+      ['Which step makes what you learned stick?', ['Copying the answer', 'Explaining it in your own words afterwards', 'Asking again'], 1, 'Writing it yourself is the real practice.'],
+      ['Why keep a prompt library?', ['To reuse prompts that worked', 'It is required', 'It makes the AI faster'], 0, 'Good prompts are worth keeping.'],
+    ] },
+  ],
+};
+
+export const COURSES = [chess, cyber, car, ai];

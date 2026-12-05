@@ -36,6 +36,7 @@
   <div class="wheelwrap" aria-hidden="true"><canvas id="wheel"></canvas></div>
   <div class="gear" id="gear" aria-hidden="true"></div>
   <div class="swatches" id="swatches" role="group" aria-label="Accent colour"></div>
+  <button type="button" class="side-toggle" id="glassbtn">Glass: Smooth</button>
   <p class="side-foot" id="sync"></p>
 </aside>
 <div class="shell">
@@ -44,7 +45,7 @@
       <input id="q" type="search" placeholder="Search everything (press /)" autocomplete="off">
     </label>
     <div id="results" class="results" role="listbox" hidden></div>
-    <div class="art-tools"><button class="btn" id="artbtn">New painting</button></div>
+    <div class="art-tools"><button class="btn" id="artbtn">Background</button></div>
   </header>
   <main id="main" tabindex="-1">
     <noscript><p class="pad">Brain needs JavaScript to draw your notes.</p></noscript>
@@ -54,7 +55,6 @@
 <aside id="drawer" class="drawer" aria-label="Note" hidden></aside>
 <dialog class="pal" id="pal" aria-label="Quick open"><input id="palq" type="text" role="combobox" aria-controls="pall" aria-expanded="true" placeholder="Find a note, paste a link to clip, or type to capture" autocomplete="off" spellcheck="false"><div class="pal-list" id="pall" role="listbox"></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
-<div class="plaque" id="plaque" hidden><div class="ptitle" id="ptitle"></div><div class="pby" id="pby"></div></div>
 <script defer src="vendor/reactbits/rb.js"></script>
 <script type="module" src="app.js"></script>
 </body>

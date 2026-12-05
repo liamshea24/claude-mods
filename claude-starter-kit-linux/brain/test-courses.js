@@ -37,7 +37,7 @@ test('the bot takes a mate in one, a free queen, and never plays an illegal move
 });
 
 test('every course lesson is well formed and every puzzle has a legal answer', () => {
-  assert.deepEqual(COURSES.map(c => c.id), ['chess', 'cyber', 'car']);
+  assert.deepEqual(COURSES.map(c => c.id), ['chess', 'cyber', 'car', 'ai']);
   for (const c of COURSES) {
     assert.equal(c.lessons.length, 8);
     assert.equal(new Set(c.lessons.map(l => l.id)).size, c.lessons.length, 'lesson ids are unique');
@@ -66,4 +66,30 @@ test('the mate-in-one puzzles really end the game, and the tactic puzzles are wh
     assert.ok(z.ans.includes(r.uci), `${id}: bot plays ${r.uci}, lesson says ${z.ans}`);
   }
   assert.equal(moveStr(Position.fromFEN(START).legal()[0]).length >= 4, true);
+});
+
+import { Shell, MISSIONS, checkAnswer } from './public/term.js';
+test('the practice terminal: every mission can be solved with its hint, and answers are right', async () => {
+  const sh = new Shell(), run = async l => (await sh.run(l)).out;
+  assert.equal(await run('pwd'), '/home/student');
+  assert.ok((await run('ls -a')).includes('.secret'));
+  assert.equal((await run('cat logs/access.log | grep 404 | wc -l')).trim().split(' ')[0], String(sh.lab.count404), 'naive grep 404 gives the right count');
+  assert.equal((await run('grep -c " 404 " logs/access.log')), String(sh.lab.count404));
+  assert.equal((await run('grep "Accepted password" logs/auth.log')).split('\n').length, 1);
+  assert.match(await run('./projects/hello.sh'), /Permission denied/);
+  await run('chmod +x projects/hello.sh'); assert.match(await run('./projects/hello.sh'), /FLAG\{scripts_need_x/);
+  assert.match(await run('find ~ -name flag.txt'), /backup\/flag\.txt/);
+  assert.match(await run('cat downloads/mystery.b64 | base64 -d'), /FLAG\{base64/);
+  assert.equal(await run("cat downloads/cipher.txt | tr 'D-ZA-C' 'A-Z'"), 'THE KEY IS UNDER THE MAT');
+  assert.match(await run('echo -n hunter2 | sha256sum'), /^f52fbd32b2b3b86ff88ef6c490628285f482af15ddcb29541f94bcf526a3f6c7/);
+  await run('grep "Failed password" logs/auth.log > failed.txt'); assert.ok(sh.node('failed.txt').data.includes('Failed password'));
+  assert.equal(await run('head -n 2 logs/auth.log | wc -l'), '2');
+  assert.match(await run('nmap lab.local'), /3306\/tcp\s+open\s+mysql/);
+  assert.match(await run('nmap 8.8.8.8'), /only simulates the lab/);
+  assert.match(await run('rm -r /home/student'), /refusing/);
+  assert.match(await run('nonsense'), /command not found/);
+  assert.deepEqual(sh.complete('cat wel').hits, ['welcome.txt']);
+  // every mission has a check or an answer, and the answer ones accept the right answer only
+  for (const m of MISSIONS) assert.ok(m.check || m.answer, m.id);
+  const m = MISSIONS.find(x => x.id === 'pipe'); assert.ok(checkAnswer(m, String(sh.lab.count404), sh)); assert.ok(!checkAnswer(m, '1', sh));
 });

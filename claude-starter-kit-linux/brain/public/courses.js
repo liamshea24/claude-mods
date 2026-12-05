@@ -2,21 +2,27 @@
 import { COURSES } from './courses-data.js';
 import { Position, sqName, sqNum, moveStr, LEVELS, botMove } from './chess.js';
 import { boardHTML, captured, pieceSVG, ensureSprite } from './board.js';
+import { terminalPage, toolboxPage, promptLab } from './courses-labs.js';
 
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const prog = () => { const p = store.get('brain.courses', {}); p.done ||= {}; p.quiz ||= {}; return p; };
+const prog = () => { const p = store.get('brain.courses', {}); p.done ||= {}; p.quiz ||= {}; p.days ||= []; return p; };
 const saveProg = p => store.set('brain.courses', p);
 const find = id => COURSES.find(c => c.id === id);
+// Learning streak: a day counts when you finish a quiz, puzzle, mission or lesson.
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const touch = () => { const p = prog(), t = ymd(new Date()); if (!p.days.includes(t)) { p.days.push(t); p.days = p.days.slice(-400); saveProg(p); } };
+const streak = () => { const days = new Set(prog().days); let n = 0; const d = new Date(); if (!days.has(ymd(d))) d.setDate(d.getDate() - 1); while (days.has(ymd(d))) { n++; d.setDate(d.getDate() - 1); } return n; };
 const doneCount = c => { const p = prog(); return c.lessons.filter(l => p.done[`${c.id}/${l.id}`]).length; };
 const nextLesson = c => { const p = prog(); return c.lessons.find(l => !p.done[`${c.id}/${l.id}`]) || c.lessons[0]; };
 
 const ICON = {
   lock: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="21" width="30" height="21" rx="5"/><path d="M15 21v-6a9 9 0 0 1 18 0v6"/><circle cx="24" cy="31" r="2.600"/><path d="M24 33.500V37"/></svg>',
   wheel: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="5"/><path d="M24 6v13M24 29v13M6 24h13M29 24h13M11.500 11.500l8 8M28.500 28.500l8 8M36.500 11.500l-8 8M19.500 28.500l-8 8"/></svg>',
+  spark: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l4.500 12.500L41 22l-12.500 4.500L24 39l-4.500-12.500L7 22l12.500-4.500z"/><path d="M38 34v8M34 38h8"/></svg>',
   knight: '<svg viewBox="0 0 45 45" aria-hidden="true" class="pc pc-w"><use href="#p-N"/></svg>',
 };
 
@@ -25,20 +31,29 @@ export function renderCourses(main, parts) {
   ensureSprite();
   const [, cid, lid] = parts, c = cid && find(cid);
   if (cid === 'chess' && lid === 'play') return playPage(main);
+  if (cid === 'cyber' && lid === 'terminal') return terminalPage(main, { crumbs, touch });
+  if (cid === 'cyber' && lid === 'toolbox') return toolboxPage(main, { crumbs, touch });
   if (c && lid) { const l = c.lessons.find(x => x.id === lid); if (l) return lessonPage(main, c, l); }
   if (c) return coursePage(main, c);
   return overview(main);
 }
 
 function overview(main) {
+  const sk = streak(), nx = COURSES.map(c => ({ c, d: doneCount(c) })).filter(x => x.d > 0 && x.d < x.c.lessons.length).sort((a, b) => b.d / b.c.lessons.length - a.d / a.c.lessons.length)[0];
   main.innerHTML = `<div class="page courses">
-    <header class="home-head"><div><h1>Courses</h1><p class="sub">Three courses to do a little at a time. Your progress is saved in this browser.</p></div></header>
+    <header class="home-head"><div><h1>Courses</h1><p class="sub">Four courses to do a little at a time. Your progress is saved in this browser.</p></div>
+      <div class="home-actions"><span class="streak" title="Days in a row with a quiz, puzzle, mission or lesson finished">${sk ? sk + '-day streak' : 'No streak yet'}</span>${nx ? `<a class="btn primary" href="#courses/${nx.c.id}/${nextLesson(nx.c).id}">Continue: ${esc(nextLesson(nx.c).title)}</a>` : ''}</div></header>
     <div class="course-grid">${COURSES.map(c => {
       const n = c.lessons.length, d = doneCount(c), mins = c.lessons.reduce((s, l) => s + l.mins, 0);
       return `<div class="card course"><span class="cicon">${ICON[c.accent]}</span><span class="ctag">${esc(c.tag)}</span><h2><a href="#courses/${c.id}">${esc(c.title)}</a></h2><p>${esc(c.blurb)}</p>
         <span class="cprog" role="img" aria-label="${d} of ${n} lessons done"><i style="width:${n ? d / n * 100 : 0}%"></i></span><span class="cmeta">${d} of ${n} lessons done · about ${mins} min</span></div>`;
     }).join('')}</div>
-    <div class="card playcard"><span class="cicon">${ICON.knight}</span><div><h2>Play chess against the bot</h2><p>Four levels, from Beginner to Strong. Take back moves, ask for a hint, and your game is saved if you leave.</p></div><a class="btn primary" href="#courses/chess/play">Play now</a></div>
+    <h2 class="sect">Practice</h2>
+    <div class="labgrid">
+      <div class="card playcard"><span class="cicon">${ICON.knight}</span><div><h3>Play chess against the bot</h3><p>Four levels, from Beginner to Strong. Take back moves, ask for a hint, and your game is saved if you leave.</p></div><a class="btn primary" href="#courses/chess/play">Play now</a></div>
+      <div class="card playcard"><span class="cicon">${ICON.lock}</span><div><h3>Terminal practice</h3><p>A pretend computer with 14 missions. Learn real commands by typing them, and nothing can break.</p></div><a class="btn primary" href="#courses/cyber/terminal">Open the terminal</a></div>
+      <div class="card playcard"><span class="cicon">${ICON.lock}</span><div><h3>Security toolbox</h3><p>Caesar cipher, base64, hashing and a password tester that show how the lessons really work.</p></div><a class="btn primary" href="#courses/cyber/toolbox">Open the toolbox</a></div>
+    </div>
   </div>`;
 }
 
@@ -49,7 +64,7 @@ function coursePage(main, c) {
   main.innerHTML = `<div class="page courses">
     ${crumbs(['Courses', '#courses'], [c.title])}
     <header class="home-head"><div><h1>${esc(c.title)}</h1><p class="sub">${esc(c.blurb)}</p></div>
-      <div class="home-actions"><a class="btn primary" href="#courses/${c.id}/${nx.id}">${d ? (d >= n ? 'Review from the start' : 'Continue') : 'Start'}: ${esc(nx.title)}</a>${c.play ? '<a class="btn" href="#courses/chess/play">Play the bot</a>' : ''}</div></header>
+      <div class="home-actions"><a class="btn primary" href="#courses/${c.id}/${nx.id}">${d ? (d >= n ? 'Review from the start' : 'Continue') : 'Start'}: ${esc(nx.title)}</a>${c.play ? '<a class="btn" href="#courses/chess/play">Play the bot</a>' : ''}${c.id === 'cyber' ? '<a class="btn" href="#courses/cyber/terminal">Terminal practice</a><a class="btn" href="#courses/cyber/toolbox">Toolbox</a>' : ''}</div></header>
     <div class="card lessons-card"><ol class="lessons">${c.lessons.map((l, i) => {
       const done = p.done[`${c.id}/${l.id}`], q = p.quiz[`${c.id}/${l.id}`];
       return `<li><a href="#courses/${c.id}/${l.id}"><span class="lchk ${done ? 'on' : ''}" aria-hidden="true">${done ? '✓' : i + 1}</span><span class="ltitle">${esc(l.title)}</span><span class="lmeta">${q ? `Quiz ${q.right}/${q.total} · ` : ''}${l.mins} min${done ? '<span class="sr"> (done)</span>' : ''}</span></a></li>`;
@@ -64,6 +79,8 @@ function block(b, i, c) {
   if (t === 'ul') return `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   if (t === 'code') return `<pre class="code"><code>${esc(a)}</code></pre>`;
   if (t === 'tip' || t === 'warn') return `<aside class="callout ${t}"><b>${t === 'tip' ? 'Good to know' : 'Be careful'}</b><span>${esc(a)}</span></aside>`;
+  if (t === 'link') return `<p class="lesson-link"><a class="btn primary" href="${esc(a)}">${esc(b2)}</a></p>`;
+  if (t === 'promptlab') return '<section class="promptlab" aria-label="Prompt builder"></section>';
   if (t === 'fig') return `<figure class="fig">${a}${b2 ? `<figcaption>${esc(b2)}</figcaption>` : ''}</figure>`;
   if (t === 'board') { const pos = Position.fromFEN(a.fen); return `<figure class="fig boardfig">${boardHTML(pos, { flip: a.flip, marks: a.marks || [], arrows: a.arrows || [], label: b2 || 'Chess position' })}${b2 ? `<figcaption>${esc(b2)}</figcaption>` : ''}</figure>`; }
   if (t === 'puzzle') return `<section class="puzzle" data-i="${i}" aria-label="Chess puzzle"><div class="pz-top"><b>Puzzle</b><span class="pz-q">${esc(a.prompt)}</span></div><div class="pz-board"></div>
@@ -96,16 +113,17 @@ function lessonPage(main, c, l) {
       const w = f.querySelector('.qwhy'); w.hidden = false; w.textContent = (ok ? 'Correct. ' : 'Not quite. ') + q[3];
       if (answered === l.quiz.length) {
         $('#qscore').textContent = `You got ${right} of ${l.quiz.length}.`;
-        const pp = prog(); pp.quiz[key] = { right, total: l.quiz.length }; saveProg(pp);
+        const pp = prog(); pp.quiz[key] = { right, total: l.quiz.length }; saveProg(pp); touch();
       }
     });
   });
   $('#markdone').onclick = () => {
     const pp = prog();
     if (pp.done[key]) delete pp.done[key]; else pp.done[key] = 1;
-    saveProg(pp);
+    saveProg(pp); if (pp.done[key]) touch();
     if (pp.done[key] && next) location.hash = `courses/${c.id}/${next.id}`; else renderCourses(main, ['courses', c.id, l.id]);
   };
+  main.querySelectorAll('.promptlab').forEach(promptLab);
   // puzzles
   main.querySelectorAll('.puzzle').forEach(el => puzzle(el, l.blocks[+el.dataset.i][1]));
 }
@@ -187,7 +205,7 @@ function puzzle(el, spec) {
     extra: () => ({ last, hint: shown, check: false }),
     move: uci => {
       if (spec.ans.includes(uci)) {
-        const m = pos.play(uci); last = [m.from, m.to]; solved = true; shown = null;
+        const m = pos.play(uci); last = [m.from, m.to]; solved = true; shown = null; touch();
         say(`Correct. ${spec.why}`, 'good'); board.draw();
       } else { say('Not quite. Look for a more forcing move, or press Hint.', 'bad'); board.draw(); }
     },
@@ -293,7 +311,7 @@ function playPage(main) {
     if (m) afterMove(m);
     paint();
   };
-  const humanMove = uci => { const m = GAME.pos.play(uci); if (!m) return; afterMove(m); paint(); botTurn(); };
+  const humanMove = uci => { const m = GAME.pos.play(uci); if (!m) return; touch(); afterMove(m); paint(); botTurn(); };
   main.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { GAME.level = +b.dataset.lv; saveGame(); paint(); });
   main.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { newGame(+b.dataset.new); board.clear(); paint(); botTurn(); });
   $('#bFlip').onclick = () => { GAME.flip = !GAME.flip; saveGame(); paint(); };
