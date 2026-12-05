@@ -661,6 +661,19 @@ const falling = (kind: 'rain' | 'snow'): string => {
 // Each cell is a few merged paths to keep the scene small.
 const hash = (n: number): number => ((n * 2654435761) >>> 0) % 1000 / 1000
 
+// Things on the far side of the road: a barn with a silo, a billboard, a motel with a sign and a line of trees. Static, so they cost nothing to animate.
+const roadside = (): string => {
+  const trees = [[1032, 120], [1044, 150], [1030, 420], [1046, 448], [1034, 700], [1048, 726], [1036, 980], [1050, 1006]]
+    .map(([x, y]) => `<rect x="${x}" y="${y}" width="12" height="12" fill="#2f5a2a"/><rect x="${x + 2}" y="${y + 2}" width="8" height="8" fill="#3f7a36"/>`)
+    .join('')
+  const barn = '<rect x="1120" y="250" width="72" height="50" fill="#a83a2c"/><path fill="#e8e8ee" d="M1114 250h84l-42-22z"/><rect x="1146" y="270" width="12" height="30" fill="#6e2018"/><rect x="1128" y="262" width="10" height="10" fill="#f4eee0"/><rect x="1164" y="262" width="10" height="10" fill="#f4eee0"/>'
+  const silo = '<rect x="1214" y="236" width="24" height="64" fill="#c8ccd4"/><rect x="1214" y="230" width="24" height="8" fill="#9aa0aa"/><rect x="1218" y="250" width="4" height="50" fill="#9aa0aa"/>'
+  const billboard = '<rect x="1058" y="560" width="6" height="40" fill="#5a5a60"/><rect x="1094" y="560" width="6" height="40" fill="#5a5a60"/><rect x="1044" y="520" width="80" height="44" fill="#1d2a44"/><rect x="1050" y="526" width="68" height="32" fill="#e8c23a"/><rect x="1058" y="536" width="52" height="6" fill="#1d2a44"/><rect x="1058" y="548" width="36" height="6" fill="#1d2a44"/>'
+  const motel = '<rect x="1120" y="900" width="90" height="44" fill="#e6d8b8"/><rect x="1120" y="892" width="90" height="10" fill="#8a6a4a"/><rect x="1130" y="914" width="10" height="10" fill="#4a6a8a"/><rect x="1150" y="914" width="10" height="10" fill="#4a6a8a"/><rect x="1170" y="914" width="10" height="10" fill="#4a6a8a"/><rect x="1190" y="914" width="10" height="10" fill="#4a6a8a"/><rect x="1140" y="930" width="14" height="14" fill="#6a4a2a"/><rect x="1196" y="850" width="34" height="24" fill="#d62020"/><rect x="1202" y="856" width="22" height="12" fill="#ffd34a"/><rect x="1208" y="880" width="4" height="12" fill="#8a8a92"/>'
+
+  return trees + barn + silo + billboard + motel
+}
+
 const patchwork = (): string => {
   const W = 300
   const H = 260
@@ -1183,6 +1196,7 @@ ${land}
 <rect class="dim" x="-6000" y="-6000" width="6560" height="14000"/><rect x="560" y="-6000" width="116" height="14000" fill="url(#dg)"/>
 <rect x="560" y="-4000" width="3000" height="9000" fill="url(#vg)"/>
 <rect class="grass2" x="676" y="-4000" width="3000" height="9000"/>
+${roadside()}
 <rect class="shld" x="680" y="-4000" width="42" height="9000"/>
 <rect class="road" x="722" y="-4000" width="262" height="9000"/>
 <rect class="med" x="844" y="-4000" width="20" height="9000"/>

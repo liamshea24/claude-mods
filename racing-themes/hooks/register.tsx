@@ -743,9 +743,13 @@ export const register: Register = on => {
       variant += 1
     }
     variantStart = Date.now() - into * 1000
+    let slowTick = 0
     $.clock.every(10_000, () => {
-      // The schedule page shows a clock, so it redraws every ten seconds; the task list is read again too.
-      sky_schedule($)
+      // The schedule and Spotify pages redraw the whole backdrop, which is the costly part, so they redraw every thirty seconds, not ten.
+      slowTick += 1
+      if (slowTick % 3 === 0) {
+        sky_schedule($)
+      }
       read($, sky).then(st => ((st.screen ?? -1) === 9 ? refreshSpotify($) : undefined)).catch(error => $.ui.log(String(error)))
       refreshMine($).catch(error => $.ui.log(String(error)))
     })
@@ -804,7 +808,7 @@ export const register: Register = on => {
     } else if (names[arg] !== undefined) {
       screen = names[arg] ?? 0
     } else {
-      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. (racing-themes 0.27.8.) Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify.` }
+      return { text: `The screen shows: ${now === -1 ? 'the news camera during chases and crashes' : now === -2 ? 'nothing' : SCREEN_NAMES[now]}. (racing-themes 0.27.9.) Try /screen next, /screen prev, /screen auto, /screen off, or a name: camera gauges news weather todo git countdown schedule foryou spotify.` }
     }
     await update($, sky, d => ({ ...d, screen }))
     if (screen === 9) {
