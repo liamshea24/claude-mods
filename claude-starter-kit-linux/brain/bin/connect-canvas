@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 # Saves the Canvas access token for Brain: macOS Keychain, or the Linux keyring (secret-tool).
 # The token is never printed or written to a file.
+# The Canvas address (what you see in the address bar when you are in Canvas), saved in data/local/settings.json
+here="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+if [[ -z "${BRAIN_CANVAS:-}" ]] && ! grep -q '"canvas"' "$here/data/local/settings.json" 2>/dev/null; then
+  echo "Type your Canvas address (for example https://yourschool.instructure.com), then press Enter."
+  IFS= read -r addr </dev/tty || IFS= read -r addr
+  addr="${addr//[[:space:]]/}"
+  case "$addr" in https://*) ;; *) echo "That does not start with https://, so nothing was saved."; exit 1;; esac
+  node -e 'const fs=require("fs"),p=process.argv[1]+"/data/local/settings.json";fs.mkdirSync(require("path").dirname(p),{recursive:true});let j={};try{j=JSON.parse(fs.readFileSync(p,"utf8"))}catch{}j.canvas=process.argv[2].replace(/\/+$/,"");fs.writeFileSync(p,JSON.stringify(j,null,1));console.log("Saved the Canvas address.")' "$here" "$addr"
+fi
 if [[ "$(uname -s)" == Darwin ]]; then
   tok=$(osascript -e 'text returned of (display dialog "Paste your Canvas access token for Brain.\n(Canvas › Account › Settings › New Access Token)" default answer "" with hidden answer with title "Connect Canvas to Brain" buttons {"Cancel","Save"} default button "Save")' 2>/dev/null) || { echo "Cancelled."; exit 1; }
 else

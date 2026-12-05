@@ -277,7 +277,8 @@ export function assistantData() {
 
 // ---------- live connections (no Claude, no scheduled task) ----------
 // Secrets live in the macOS Keychain (or the Linux keyring, via secret-tool), never in files: service "brain-canvas-token" (Canvas access token).
-const CANVAS = process.env.BRAIN_CANVAS || '';
+// The Canvas address comes from BRAIN_CANVAS, or from data/local/settings.json: { "canvas": "https://yourschool.instructure.com" } (bin/connect-canvas asks for it).
+const CANVAS = String(process.env.BRAIN_CANVAS || readJSON(path.join(HERE, 'data/local/settings.json'), {}).canvas || '').trim().replace(/\/+$/, '');
 const run = (cmd, args, ms = 15000) => new Promise(ok => execFile(cmd, args, { timeout: ms }, (err, out) => ok(err ? null : String(out).trim())));
 export const IS_MAC = process.platform === 'darwin';
 const KEYSTORE = IS_MAC ? 'Keychain' : 'keyring';
