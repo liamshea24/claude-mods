@@ -5,6 +5,7 @@ import React, { useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import SpotlightCard from './components/SpotlightCard.jsx';
+import BrainDither from './components/BrainDither.jsx';
 import Magnet from './components/Magnet.jsx';
 import ClickSpark from './components/ClickSpark.jsx';
 import CountUp from './components/CountUp.jsx';
@@ -184,6 +185,15 @@ function sparkLayer() {
   }, { passive: true });
 }
 
+// The 3D dithered brain in the sidebar. Returns false (and the page falls back to its flat drawing) when WebGL is missing.
+let brainRoot = null;
+function brain(host) {
+  let ok = false; try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch {}
+  if (!ok || !host) return false;
+  if (!brainRoot) { brainRoot = createRoot(host); flushSync(() => brainRoot.render(<BrainDither calm={calm} />)); }
+  return true;
+}
+
 let fresh = false;
 function enhance(scope, { animate = fresh } = {}) {
   fresh = false; sweep(); glassShell();
@@ -196,4 +206,4 @@ function watch(main) {
   enhance(main);
 }
 
-window.ReactBits = { enhance, watch, sparkLayer, background, setGlass, glass: () => fancy, markFresh: () => { fresh = true; } };
+window.ReactBits = { enhance, watch, sparkLayer, background, brain, setGlass, glass: () => fancy, markFresh: () => { fresh = true; } };

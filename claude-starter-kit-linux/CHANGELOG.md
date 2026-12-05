@@ -7,6 +7,7 @@
 - Brain: the Canvas address can be saved in data/local/settings.json (bin/connect-canvas asks for it), so no environment variable is needed.
 - Brain: School has a "Paste a list of assignments" box (class | title | date per line) for classes that are not on Canvas.
 - Brain: new logo (a glowing brain) and a turning network-brain animation in the sidebar replace the wheel.
+- Brain: the sidebar brain is now a 3D model drawn with the React Bits Dither Veil look (dithered shading, the pointer burns through it, it spins faster on hover or scroll); browsers without WebGL2 keep the flat network brain.
 - Brain: `update.sh` updates `public/` and `server.js` without touching `data/`.
 
 ## 1.0.1-linux (2026-12-02)

@@ -6,6 +6,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function initWheel() {
   const cv = document.getElementById('wheel'); if (!cv) return;
+  // preferred: the 3D dithered brain from React Bits (WebGL). This flat network drawing is the fallback.
+  const box = cv.parentElement, host = document.createElement('div'); host.style.cssText = 'position:absolute;inset:0'; box.appendChild(host);
+  if (window.ReactBits?.brain?.(host)) { cv.style.display = 'none'; return; }
+  host.remove();
   const ctx = cv.getContext('2d'), { pts, edges } = buildBrain({ nodes: 120, links: 3, seed: 7 });
   const nbr = pts.map(() => []); edges.forEach(([a, b], i) => { nbr[a].push([b, i]); nbr[b].push([a, i]); });
   let w = 0, h = 0, spin = 0, speed = .35, boost = 0, hover = false, last = performance.now(), raf = 0, lastY = scrollY, drawn = 0;
