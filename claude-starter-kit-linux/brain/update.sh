@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Update Brain to the latest version. Run it from inside your brain folder (the one with server.js):
 #   bash update.sh
-# It replaces public/ and server.js only. Your notes and your private settings in data/ are never touched.
+# It replaces public/, server.js and the scripts in bin/ only. Your notes and your private settings in data/ are never touched.
 set -euo pipefail
 
 BRANCH="claude/lucid-hamilton-hv1ws3"
@@ -45,6 +45,8 @@ rm -rf public.old
 mv public public.old
 mv public.new public
 cp "$SRC/server.js" server.js.new && mv server.js.new server.js
+# the helper scripts (connect-canvas, connect-calendar, ...): added or replaced one by one, nothing else in bin/ is removed
+if [ -d "$SRC/bin" ]; then mkdir -p bin; for f in "$SRC"/bin/*; do cp "$f" "bin/$(basename "$f")" && chmod +x "bin/$(basename "$f")"; done; fi
 [ -f "$SRC/update.sh" ] && cp "$SRC/update.sh" update.sh
 rm -rf public.old
 
