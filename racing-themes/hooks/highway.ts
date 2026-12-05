@@ -661,17 +661,182 @@ const falling = (kind: 'rain' | 'snow'): string => {
 // Each cell is a few merged paths to keep the scene small.
 const hash = (n: number): number => ((n * 2654435761) >>> 0) % 1000 / 1000
 
-// Things on the far side of the road: a barn with a silo, a billboard, a motel with a sign and a line of trees. Static, so they cost nothing to animate.
-const roadside = (): string => {
-  const trees = [[1032, 120], [1044, 150], [1030, 420], [1046, 448], [1034, 700], [1048, 726], [1036, 980], [1050, 1006]]
-    .map(([x, y]) => `<rect x="${x}" y="${y}" width="12" height="12" fill="#2f5a2a"/><rect x="${x + 2}" y="${y + 2}" width="8" height="8" fill="#3f7a36"/>`)
-    .join('')
-  const barn = '<rect x="1120" y="250" width="72" height="50" fill="#a83a2c"/><path fill="#e8e8ee" d="M1114 250h84l-42-22z"/><rect x="1146" y="270" width="12" height="30" fill="#6e2018"/><rect x="1128" y="262" width="10" height="10" fill="#f4eee0"/><rect x="1164" y="262" width="10" height="10" fill="#f4eee0"/>'
-  const silo = '<rect x="1214" y="236" width="24" height="64" fill="#c8ccd4"/><rect x="1214" y="230" width="24" height="8" fill="#9aa0aa"/><rect x="1218" y="250" width="4" height="50" fill="#9aa0aa"/>'
-  const billboard = '<rect x="1058" y="560" width="6" height="40" fill="#5a5a60"/><rect x="1094" y="560" width="6" height="40" fill="#5a5a60"/><rect x="1044" y="520" width="80" height="44" fill="#1d2a44"/><rect x="1050" y="526" width="68" height="32" fill="#e8c23a"/><rect x="1058" y="536" width="52" height="6" fill="#1d2a44"/><rect x="1058" y="548" width="36" height="6" fill="#1d2a44"/>'
-  const motel = '<rect x="1120" y="900" width="90" height="44" fill="#e6d8b8"/><rect x="1120" y="892" width="90" height="10" fill="#8a6a4a"/><rect x="1130" y="914" width="10" height="10" fill="#4a6a8a"/><rect x="1150" y="914" width="10" height="10" fill="#4a6a8a"/><rect x="1170" y="914" width="10" height="10" fill="#4a6a8a"/><rect x="1190" y="914" width="10" height="10" fill="#4a6a8a"/><rect x="1140" y="930" width="14" height="14" fill="#6a4a2a"/><rect x="1196" y="850" width="34" height="24" fill="#d62020"/><rect x="1202" y="856" width="22" height="12" fill="#ffd34a"/><rect x="1208" y="880" width="4" height="12" fill="#8a8a92"/>'
+// The city fills the whole left side of the road: blocks of towers, shops, parks and car parks on a street grid,
+// with cars, a bus, an ambulance and pedestrians moving about. Window lights come from the .wn class (they glow at dusk and night).
+const CX0 = -1100
+const CY0 = -60
+const CPX = 176
+const CPY = 156
+const CCOLS = 10
+const CROWS = 9
+const city = (): string => {
+  const W = CCOLS * CPX
+  const H = CROWS * CPY
+  const sw = '<rect width="150" height="130" fill="#8a8e98"/>'
+  const win = (x: number, y: number, w: number, h: number) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="currentColor"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#wn)"/>`
+  const shops = [0, 1, 2, 3].map(k => `<rect x="${6 + k * 36}" y="28" width="32" height="74" fill="currentColor"/><rect x="${6 + k * 36}" y="28" width="32" height="8" fill="${['#c0392b', '#2a6fd6', '#2f8a3a', '#e08a20'][k]}"/><rect x="${16 + k * 36}" y="80" width="12" height="22" fill="#3a2a1a"/>`).join('')
+  const tpl =
+    '<defs><pattern id="wn" width="9" height="11" patternUnits="userSpaceOnUse"><rect x="2" y="3" width="5" height="5" class="wn"/></pattern>' +
+    `<g id="c1">${sw}<rect x="42" y="30" width="82" height="86" fill="#000" fill-opacity=".25"/>${win(34, 22, 82, 86)}<rect x="62" y="8" width="26" height="12" fill="#5a606c"/><rect x="73" width="3" height="9" fill="#d62020"/></g>` +
+    `<g id="c2">${sw}${win(10, 14, 56, 100)}${win(82, 30, 58, 84)}<rect x="100" y="16" width="14" height="10" fill="#5a606c"/></g>` +
+    `<g id="c3">${sw}${shops}</g>` +
+    '<g id="c4"><rect width="150" height="130" fill="#4f8a3f"/><rect x="60" width="30" height="130" fill="#c9b98a"/><rect y="50" width="150" height="26" fill="#c9b98a"/><rect x="66" y="56" width="18" height="14" fill="#3f7fb8"/><path fill="#2d6a2a" d="M10 10h16v16h-16zM34 24h16v16h-16zM104 12h16v16h-16zM122 34h16v16h-16zM12 88h16v16h-16zM36 100h16v16h-16zM100 92h16v16h-16z"/></g>' +
+    '<g id="c5"><rect width="150" height="130" fill="#5a5d66"/><path stroke="#e8e8ee" stroke-width="2" d="M10 12v44M46 12v44M82 12v44M118 12v44M10 74v44M46 74v44M82 74v44M118 74v44"/><path fill="#d6402f" d="M13 18h10v18h-10zM85 82h10v18h-10z"/><path fill="#2f6fbf" d="M49 78h10v18h-10zM121 24h10v18h-10z"/></g>' +
+    `<g id="c6">${sw}${win(8, 8, 134, 114)}<rect x="40" y="36" width="70" height="58" fill="#4f8a3f"/><rect x="62" y="54" width="26" height="22" fill="#3f7fb8"/></g>` +
+    '<g id="ke"><rect width="16" height="9" fill="currentColor"/><rect x="9" y="1" width="4" height="7" fill="#9fc8e8"/></g>' +
+    '<g id="kw"><rect width="16" height="9" fill="currentColor"/><rect x="3" y="1" width="4" height="7" fill="#9fc8e8"/></g>' +
+    '<g id="ks"><rect width="9" height="16" fill="currentColor"/><rect x="1" y="9" width="7" height="4" fill="#9fc8e8"/></g>' +
+    '<g id="kn"><rect width="9" height="16" fill="currentColor"/><rect x="1" y="3" width="7" height="4" fill="#9fc8e8"/></g>' +
+    '<g id="pp"><rect width="3" height="3" fill="#e0b48a"/><rect y="3" width="3" height="5" fill="currentColor"/></g></defs>'
+  let blocks = ''
 
-  return trees + barn + silo + billboard + motel
+  for (let r = 0; r < CROWS; r++) {
+    blocks += `<g transform="translate(${CX0 + 13} ${CY0 + r * CPY + 13})">`
+    for (let c = 0; c < CCOLS; c++) {
+      const h = hash(c * 11 + r * 7 + 5)
+      const t = h < 0.22 ? 1 : h < 0.44 ? 2 : h < 0.62 ? 3 : h < 0.74 ? 4 : h < 0.84 ? 5 : 6
+
+      blocks += `<use href="#c${t}"${c > 0 ? ` x="${c * CPX}"` : ''} class="k${Math.floor(hash(c * 3 + r * 5 + 1) * 8)}"/>`
+    }
+    blocks += '</g>'
+  }
+  let lines = ''
+
+  for (let k = 0; k <= CCOLS; k++) {
+    lines += `M${CX0 + k * CPX} ${CY0}v${H}`
+  }
+  for (let k = 0; k <= CROWS; k++) {
+    lines += `M${CX0} ${CY0 + k * CPY}h${W}`
+  }
+  // Cars: horizontal streets carry east and west lanes, vertical streets south and north lanes. The speed class (a, b, c) sets how fast.
+  let cars = ''
+  const car = (cls: string, def: string, x: number, y: number, speed: number, delay: number, color: number) =>
+    `<g class="${cls}${'abc'[speed % 3]}" style="animation-delay:${-delay}s"><use href="#${def}" x="${x}" y="${y}" class="q${color}"/></g>`
+
+  for (let i = 0; i < 5; i++) {
+    const yc = CY0 + (1 + i * 2 - Math.floor(i / 3)) * CPY
+    cars += car('ce', 'ke', CX0, yc + 3, i, i * 9, i + 1) + car('cw', 'kw', CX0 + W - 16, yc - 12, i + 1, i * 11 + 4, i + 4)
+  }
+  for (let i = 0; i < 4; i++) {
+    const xc = CX0 + (1 + i * 2) * CPX
+    cars += car('cs', 'ks', xc - 12, CY0, i, i * 10 + 2, i + 2) + car('cn', 'kn', xc + 3, CY0 + H - 16, i + 2, i * 12 + 5, i + 6)
+  }
+  // A city bus on one east lane, an ambulance with its lights on one south lane.
+  cars += '<g class="cec" style="animation-delay:-20s"><g transform="translate(' + CX0 + ' ' + (CY0 + 3 * CPY + 3) + ')"><rect width="34" height="9" fill="#e8b230"/><rect x="3" y="2" width="26" height="3" fill="#9fc8e8"/></g></g>'
+  cars += `<g class="csc" style="animation-delay:-11s"><g transform="translate(${CX0 + 4 * CPX - 12} ${CY0})"><rect width="9" height="18" fill="#f4f4f4"/><rect x="2" y="7" width="5" height="4" fill="#d62020"/><rect class="pr" y="13" width="4" height="3"/><rect class="pq" x="5" y="13" width="4" height="3"/></g></g>`
+  // Pedestrians walk short beats along the pavements.
+  let ppl = ''
+
+  for (let i = 0; i < 10; i++) {
+    const bx = CX0 + Math.floor(hash(i * 5 + 2) * CCOLS) * CPX + 13
+    const by = CY0 + Math.floor(hash(i * 9 + 4) * CROWS) * CPY + 13
+    const horiz = i % 2 === 0
+
+    ppl += `<g class="${horiz ? 'pwx' : 'pwy'}${'ab'[i % 2 === 0 ? (i / 2) % 2 : 0]}" style="animation-delay:${-i * 3}s"><use href="#pp" x="${horiz ? bx + 10 + Math.floor(hash(i) * 40) : bx + 3}" y="${horiz ? by + 4 : by + 10 + Math.floor(hash(i * 3) * 30)}" class="z${i % 6}"/></g>`
+  }
+  // Traffic lights at the corners of a few crossings: reds and greens take turns.
+  let red = ''
+  let green = ''
+
+  for (let i = 0; i < 8; i++) {
+    const x = CX0 + (1 + (i % 5) * 2) * CPX + 14
+    const y = CY0 + (1 + Math.floor(i / 2) * 2) * CPY + 14
+
+    red += `M${x} ${y}h4v4h-4z`
+    green += `M${x + 6} ${y}h4v4h-4z`
+  }
+
+  return `<rect x="${CX0}" y="${CY0}" width="${W}" height="${H}" fill="#3c3f47"/><path d="${lines}" stroke="#d8c860" stroke-width="2" stroke-dasharray="10 12" fill="none"/>${tpl}${blocks}${cars}${ppl}<path class="tlr" d="${red}"/><path class="tlg" d="${green}"/>`
+}
+
+// The river runs down the far side of the road between wooded banks: fish swim and jump, ducks paddle,
+// bears fish from the bank, deer and a moose graze, and an eagle crosses the sky.
+const rvx = (y: number): number => 1210 + 38 * Math.sin(y / 170)
+const rvw = (y: number): number => 78 + 12 * Math.sin(y / 95 + 1)
+const riverside = (): string => {
+  const left: string[] = []
+  const right: string[] = []
+
+  for (let y = -80; y <= 1380; y += 40) {
+    left.push(`${Math.round(rvx(y) - rvw(y))} ${y}`)
+    right.unshift(`${Math.round(rvx(y) + rvw(y))} ${y}`)
+  }
+  const d = `M${left.join('L')}L${right.join('L')}Z`
+  let rip = ''
+
+  for (let y = -180; y < 1400; y += 90) {
+    for (let k = 0; k < 2; k++) {
+      const yy = y + k * 45
+      const x = Math.round(rvx(yy) - rvw(yy) + 12 + hash(yy + k * 7 + 3) * (rvw(yy) * 2 - 36))
+
+      rip += `M${x} ${yy}h12v2h-12z`
+    }
+  }
+  const at = (y: number, off: number) => `${Math.round(rvx(y) + off)} ${y}`
+  let fish = ''
+  const fishSpr = (c: string) => sprite(['..ff....', 'ffffffft', '..ff..t.'], { f: c, t: '#e8e8ee' })
+
+  for (let i = 0; i < 6; i++) {
+    const y0 = 120 + i * 210
+    const off = (i % 3 - 1) * 22
+    const up = i % 2 === 1
+
+    fish += `<g class="${up ? 'fu' : 'fd'}" style="animation-duration:${11 + i * 2}s"><g transform="translate(${at(y0, off)}) scale(2.4)${up ? '' : ' rotate(180 4 1.5)'}">${fishSpr(i % 2 === 0 ? '#e8943a' : '#c8d4e0')}</g></g>`
+  }
+  // Jumping fish (one beside the bear on the right bank).
+  const jump = (y: number, off: number, delay: number) => {
+    const [x, yy] = at(y, off).split(' ').map(Number)
+
+    return `<g class="spl" style="animation-delay:${-delay}s"><path fill="#ffffff" d="M${(x ?? 0) - 6} ${(yy ?? 0) + 4}h3v2h-3zM${(x ?? 0) + 10} ${(yy ?? 0) + 4}h3v2h-3zM${(x ?? 0) + 2} ${(yy ?? 0) + 8}h6v2h-6z"/></g><g class="jmp" style="animation-delay:${-delay}s"><g transform="translate(${x} ${yy}) scale(2.4)">${fishSpr('#e8943a')}</g></g>`
+  }
+  const ducks = [[260, -30], [330, 24], [700, -20], [1010, 18]]
+    .map(([y, off], i) => `<g class="dk" style="animation-duration:${16 + i * 3}s;animation-delay:${-i * 4}s"><g transform="translate(${at(y ?? 0, off ?? 0)}) scale(2)">${sprite(['.hh..', 'hhhho', 'bbbbb', '.bbb.'], { h: '#1f6b3a', o: '#e8a020', b: '#8a6a3a' })}</g></g>`)
+    .join('')
+  const pads = [[180, 30], [820, 36], [1180, -34]].map(([y, off]) => `<path fill="#3f8a3a" d="M${at(y ?? 0, off ?? 0)}h6v3h-6z"/>`).join('')
+  const bank = (y: number, side: number, gap: number) => Math.round(rvx(y) + side * (rvw(y) + gap))
+  const bearRows = ['..bb........', '.bbbb.bbbbb.', 'nnbbbbbbbbbb', 'nkbbbbbbbbbb', '.bbbbbbbbbb.', '.bb.bb.bb.bb', '.bb.bb.bb.bb']
+  const bear = (y: number, side: number, s: number) => `<g class="sway"><g transform="translate(${bank(y, side, side > 0 ? 8 : 44)} ${y}) scale(${s})">${sprite(bearRows, { b: '#5a3a22', n: '#c9a27a', k: '#1a1008' })}</g></g>`
+  const deer = (y: number, side: number) => `<g class="sway" style="animation-duration:${3 + (y % 3)}s"><g transform="translate(${bank(y, side, 48)} ${y}) scale(3.2)">${sprite(DEER, { B: '#9a6b3c', H: '#7a4e28', A: '#d8c8a0', L: '#5a3c20', W: '#f4efe8' })}</g></g>`
+  const moose = `<g class="sway" style="animation-duration:4s"><g transform="translate(${bank(900, 1, 10)} 900) scale(4.6)">${sprite(DEER, { B: '#4a3020', H: '#3a2418', A: '#d8c8a0', L: '#2a1a10', W: '#4a3020' })}</g></g>`
+  const eagle = `<g class="eag"><g transform="translate(1420 60) scale(2.6)">${sprite(['e.....e', '.eeeee.', '..ewe..'], { e: '#3a2a1a', w: '#f4efe8' })}</g></g>`
+  let trees = ''
+  let trees2 = ''
+
+  for (let i = 0; i < 12; i++) {
+    const y = 30 + i * 112 + (i % 3) * 14
+    const side = i % 2 === 0 ? -1 : 1
+    const x = side < 0 ? 1018 + ((i * 29) % 56) : Math.min(1408, bank(y, 1, 38 + ((i * 17) % 50)))
+
+    trees += `M${x} ${y}h18v18h-18z`
+    trees2 += `M${x + 4} ${y + 4}h10v10h-10z`
+  }
+  let rocks = ''
+
+  for (let i = 0; i < 7; i++) {
+    const y = 60 + i * 190
+    const side = i % 2 === 0 ? -1 : 1
+
+    rocks += `M${bank(y, side, side < 0 ? -2 : 2) - (side < 0 ? 8 : 0)} ${y}h8v5h-8z`
+  }
+  let reeds = ''
+
+  for (let i = 0; i < 9; i++) {
+    const y = 40 + i * 150
+    const side = i % 2 === 0 ? -1 : 1
+
+    reeds += `M${bank(y, side, side < 0 ? -4 : 4)} ${y}h2v10h-2zM${bank(y, side, side < 0 ? -9 : 9)} ${y + 3}h2v8h-2z`
+  }
+
+  return (
+    `<defs><path id="rvp" d="${d}"/><clipPath id="rvc"><use href="#rvp"/></clipPath></defs>` +
+    '<use href="#rvp" fill="none" stroke="#d8cfa0" stroke-width="10"/><use href="#rvp" fill="#2f78b8"/>' +
+    `<g clip-path="url(#rvc)"><path class="rip" fill="#bfe3ff" fill-opacity=".5" d="${rip}"/></g>` +
+    `<path fill="#6b6b72" d="${rocks}"/><path fill="#5f8a3a" d="${reeds}"/>${pads}` +
+    `<path fill="#2d5a27" d="${trees}"/><path fill="#3f7a36" d="${trees2}"/>` +
+    fish + jump(540, 22, 2) + jump(1100, -22, 5) + ducks +
+    bear(520, 1, 3.4) + bear(980, -1, 3.4) + bear(1030, -1, 2) +
+    deer(180, -1) + deer(700, -1) + moose + eagle
+  )
 }
 
 const patchwork = (): string => {
@@ -1132,7 +1297,8 @@ export const buildHighway = (phase: Phase = 'day', wx: Weather = 'clear', pages:
   const news = newsPanel(screen)
   const twl = tw === null ? '' : `<rect x="-6000" y="-6000" width="9000" height="14000" fill="${tw.color}" fill-opacity="${tw.opacity}"/>`
   const cars = traffic()
-  const land = patchwork()
+  const land = city()
+  const river = riverside()
   const scenes = scenarios(false) + crashScene()
   const heli = scenarios(true)
   const weather = wx === 'rain' || wx === 'storm' ? falling('rain') : wx === 'snow' ? falling('snow') : ''
@@ -1190,13 +1356,23 @@ export const buildHighway = (phase: Phase = 'day', wx: Weather = 'clear', pages:
 @keyframes plow{from{transform:translate(-1900px,1130px)}to{transform:translate(-700px,1130px)}}
 @keyframes fall{from{transform:translateY(0)}to{transform:translateY(120px)}}
 @keyframes drift{from{transform:translate(0,0)}to{transform:translate(18px,90px)}}
+.wn{fill:#bcd4ea}.k0{color:#8c96a8}.k1{color:#a4977c}.k2{color:#7a8aa0}.k3{color:#9c7c6c}.k4{color:#6e7a8e}.k5{color:#b0a48c}.k6{color:#7c8c7c}.k7{color:#a08c9c}.q0{color:#d6402f}.q1{color:#2f6fbf}.q2{color:#e8e8ee}.q3{color:#2a2a32}.q4{color:#f2c230}.q5{color:#2f8a3a}.q6{color:#9a9aa6}.q7{color:#8a3fbf}.z0{color:#d6402f}.z1{color:#2f6fbf}.z2{color:#2f8a3a}.z3{color:#f2c230}.z4{color:#8a3fbf}.z5{color:#e8e8ee}
+.cea{animation:cxe 32s linear infinite}.ceb{animation:cxe 40s linear infinite}.cec{animation:cxe 52s linear infinite}.cwa{animation:cxw 32s linear infinite}.cwb{animation:cxw 40s linear infinite}.cwc{animation:cxw 52s linear infinite}.csa{animation:cys 32s linear infinite}.csb{animation:cys 40s linear infinite}.csc{animation:cys 52s linear infinite}.cna{animation:cyn 32s linear infinite}.cnb{animation:cyn 40s linear infinite}.cnc{animation:cyn 52s linear infinite}.cec{animation:cxe 56s linear infinite}.csc{animation:cys 30s linear infinite}
+.pwxa{animation:pwx 14s ease-in-out infinite alternate}.pwxb{animation:pwx 20s ease-in-out infinite alternate}.pwya{animation:pwy 14s ease-in-out infinite alternate}.pwyb{animation:pwy 20s ease-in-out infinite alternate}
+@keyframes cxe{to{transform:translateX(1760px)}}@keyframes cxw{to{transform:translateX(-1760px)}}@keyframes cys{to{transform:translateY(1560px)}}@keyframes cyn{to{transform:translateY(-1560px)}}
+@keyframes pwx{to{transform:translateX(64px)}}@keyframes pwy{to{transform:translateY(54px)}}
+.tlr{fill:#ff3030;animation:tlk 8s steps(1) infinite}.tlg{fill:#30e060;animation:tlk 8s steps(1) infinite reverse}@keyframes tlk{0%{opacity:1}50%{opacity:0}}
+.fd{animation:fd 12s ease-in-out infinite alternate}.fu{animation:fu 12s ease-in-out infinite alternate}@keyframes fd{to{transform:translateY(60px)}}@keyframes fu{to{transform:translateY(-60px)}}.rip{animation:rip 6s linear infinite}@keyframes rip{to{transform:translateY(90px)}}.dk{animation:dk 18s ease-in-out infinite alternate}@keyframes dk{to{transform:translateY(90px)}}
+.jmp{opacity:0;animation:jmp 7s linear infinite}@keyframes jmp{0%,66%{opacity:0;transform:translateY(0)}68%{opacity:1}80%{opacity:1;transform:translateY(-16px)}92%{opacity:1;transform:translateY(0)}94%,100%{opacity:0}}
+.spl{opacity:0;animation:spl 7s linear infinite}@keyframes spl{0%,66%{opacity:0}68%{opacity:.9}74%{opacity:0}92%{opacity:0}94%{opacity:.9}100%{opacity:0}}
+.sway{animation:sway 2.4s ease-in-out infinite alternate}@keyframes sway{to{transform:translateY(-2px)}}.eag{animation:eag 28s linear infinite}@keyframes eag{to{transform:translate(-420px,300px)}}
 ${rules}</style>
 <rect class="f1" x="-6000" y="-6000" width="6700" height="14000"/>
 ${land}
 <rect class="dim" x="-6000" y="-6000" width="6560" height="14000"/><rect x="560" y="-6000" width="116" height="14000" fill="url(#dg)"/>
 <rect x="560" y="-4000" width="3000" height="9000" fill="url(#vg)"/>
 <rect class="grass2" x="676" y="-4000" width="3000" height="9000"/>
-${roadside()}
+${river}
 <rect class="shld" x="680" y="-4000" width="42" height="9000"/>
 <rect class="road" x="722" y="-4000" width="262" height="9000"/>
 <rect class="med" x="844" y="-4000" width="20" height="9000"/>
