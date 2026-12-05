@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs><radialGradient id="bg" cx="50%" cy="40%" r="78%"><stop offset="0" stop-color="#1d222b"/><stop offset="1" stop-color="#090b0f"/></radialGradient>
+<linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6FA"/><stop offset="1" stop-color="#B9C0CC"/></linearGradient>
+<filter id="g" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="256" height="256" rx="56" fill="url(#bg)"/>
+<rect x="1.5" y="1.5" width="253" height="253" rx="54.5" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/>
+<g fill="url(#br)">
+<circle cx="76" cy="108" r="34"/><circle cx="112" cy="80" r="37"/><circle cx="156" cy="76" r="37"/><circle cx="190" cy="102" r="34"/><circle cx="198" cy="136" r="29"/>
+<circle cx="168" cy="156" r="33"/><circle cx="124" cy="160" r="33"/><circle cx="84" cy="142" r="31"/><circle cx="128" cy="116" r="52"/>
+<circle cx="86" cy="176" r="25" fill="#C4CAD4"/></g>
+<path d="M120 172 C124 196 120 208 128 226" stroke="#C4CAD4" stroke-width="17" stroke-linecap="round" fill="none"/>
+<g fill="none" stroke="#0b0d11" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".92">
+<path d="M66 118 C84 96 104 126 122 104"/><path d="M116 74 C122 96 146 92 148 116 C150 134 172 128 178 148"/><path d="M156 72 C162 90 186 88 192 106"/>
+<path d="M90 146 C108 134 118 158 136 146 C150 138 162 156 178 148"/><path d="M96 130 C124 124 152 132 180 122"/><path d="M72 170 C82 160 94 166 100 176 M72 182 C84 174 96 180 102 188"/></g>
+<g fill="#D4FF3A" filter="url(#g)"><circle cx="122" cy="104" r="8.5"/><circle cx="148" cy="116" r="8.5"/><circle cx="178" cy="148" r="8.5"/><circle cx="136" cy="146" r="8.5"/><circle cx="96" cy="130" r="8.5"/><circle cx="180" cy="122" r="8.5"/><circle cx="116" cy="74" r="8.5"/></g>
+</svg>
