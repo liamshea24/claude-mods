@@ -227,7 +227,7 @@ test('paste a list: lines with class, title and date in any order become assignm
   const classes = [{ name: 'AP US Government & Politics', match: 'gov|politic' }, { name: 'Math 2 Honors', match: 'math' }, { name: 'Latin 2', match: 'latin' }];
   const today = new Date(2026, 11, 5);
   assert.equal(parseDay('Dec 10', today), '2026-12-10'); assert.equal(parseDay('12/12', today), '2026-12-12'); assert.equal(parseDay('Jan 8', today), '2027-01-08');
-  assert.equal(parseDay('2026-12-11', today), '2026-12-11'); assert.equal(parseDay('Friday, Dec 11', today), '2026-12-11'); assert.equal(parseDay('banana', today), '');
+  assert.equal(parseDay('2026-12-11', today), '2026-12-11'); assert.equal(parseDay('Friday, Dec 11', today), '2026-12-11'); assert.equal(parseDay('banana', today), ''); assert.equal(parseDay('Sep 14', today), '2026-09-14'); assert.equal(parseDay('Aug 28', today), '2026-08-28'); assert.equal(parseDay('Nov 4', today), '2026-11-04');
   const r = parseTaskList('Gov | Chapter 5 reading questions | Dec 10\n12/12 | Math | Unit 4 test\n\nLatin\tVocab quiz\t2026-12-11\nJust a title', classes, today);
   assert.deepEqual(r.map(x => [x.title, x.cls, x.due, x.kind]), [
     ['Chapter 5 reading questions', 'AP US Government & Politics', '2026-12-10', 'assignment'], ['Unit 4 test', 'Math 2 Honors', '2026-12-12', 'test'],

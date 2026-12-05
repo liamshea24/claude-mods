@@ -539,7 +539,7 @@ export function parseDay(txt, today = new Date()) {
   else if ((m = /^(?:[a-z]{3,9},?\s+)?([a-z]{3,9})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/i.exec(t)) && MONTHS.includes(m[1].slice(0, 3).toLowerCase())) [mo, d, y] = [MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, +m[2], m[3] ? +m[3] : 0];
   else return '';
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
-  if (!y) { y = today.getFullYear(); if (new Date(y, mo - 1, d) < new Date(today.getFullYear(), today.getMonth(), today.getDate() - 60)) y++; }
+  if (!y) { const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate()), cand = [-1, 0, 1].map(k => today.getFullYear() + k); y = cand.sort((a, b) => Math.abs(new Date(a, mo - 1, d) - t0) - Math.abs(new Date(b, mo - 1, d) - t0))[0]; } // the year that puts it nearest to today
   return `${y}-${p2(mo)}-${p2(d)}`;
 }
 export function parseTaskList(text, classes, today = new Date()) {
@@ -552,15 +552,15 @@ export function parseTaskList(text, classes, today = new Date()) {
       if (dd && !due) due = dd; else if (c && !cls) cls = c.name; else rest.push(x);
     }
     const title = rest.sort((a, b) => b.length - a.length)[0]; if (!title) continue;
-    out.push({ title: title.slice(0, 160), cls, due, kind: /\b(test|exam)\b/i.test(title) ? 'test' : /\bquiz\b/i.test(title) ? 'quiz' : 'assignment' });
+    out.push({ title: title.slice(0, 160), cls, due, kind: /\b(test|exam)\b/i.test(title) ? 'test' : /\b(quiz|qz|assessment)\b/i.test(title) ? 'quiz' : 'assignment' });
   }
   return out;
 }
-export function importManualTasks(text) {
+export function importManualTasks(text, donePast = false) {
   const classes = readJSON(path.join(HERE, 'data/local/classes.json'), {}).classes || [], have = manualTasks(), added = [];
   for (const it of parseTaskList(text, classes)) {
     if (have.some(t => t.title.toLowerCase() === it.title.toLowerCase() && (t.due || '') === it.due) || added.some(t => t.title.toLowerCase() === it.title.toLowerCase() && t.due === it.due)) continue;
-    added.push({ id: 'man-' + crypto.randomBytes(5).toString('hex'), ...it, manual: true, added: new Date().toISOString() });
+    added.push({ id: 'man-' + crypto.randomBytes(5).toString('hex'), ...it, ...(donePast && it.due && it.due < localDay(new Date().toISOString()) ? { done: true } : {}), manual: true, added: new Date().toISOString() });
   }
   if (added.length) saveManual([...have, ...added]);
   return added;
@@ -652,7 +652,7 @@ async function write(req, url, json) {
     return json({ ok: true });
   }
   if (url.pathname === '/api/task-add') { try { return json({ ok: true, task: { ...addManualTask(b), source: 'Added by you', done: false } }); } catch (e) { return json({ error: e.message }, 400); } }
-  if (url.pathname === '/api/task-import') { try { const t = importManualTasks(String(b.text || '').slice(0, 20000)); return json({ ok: true, tasks: t.map(x => ({ ...x, source: 'Added by you', done: false })) }); } catch (e) { return json({ error: e.message }, 400); } }
+  if (url.pathname === '/api/task-import') { try { const t = importManualTasks(String(b.text || '').slice(0, 20000), !!b.donePast); return json({ ok: true, tasks: t.map(x => ({ ...x, source: 'Added by you', done: false })) }); } catch (e) { return json({ error: e.message }, 400); } }
   if (url.pathname === '/api/task-remove') return removeManualTask(String(b.id || '')) ? json({ ok: true }) : json({ error: 'That assignment was not added by hand, so Brain will not remove it.' }, 404);
   if (url.pathname === '/api/note-save') { // overwrite an existing note
     const abs = safeRel(b.rel);

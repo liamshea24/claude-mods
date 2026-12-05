@@ -148,6 +148,7 @@ export function renderSchool(main, ctx) {
       <button class="btn primary" type="submit">Add</button></form></details>
     <details class="s-add"><summary>Paste a list of assignments</summary>
     <form id="simp" class="s-addform"><textarea name="text" rows="6" required placeholder="One per line, in any order, split by |&#10;Gov | Chapter 5 reading questions | Dec 10&#10;Math | Unit 4 test | 12/12&#10;Latin | Vocab quiz | 2026-12-11" aria-label="Assignments, one per line" style="flex:1 1 100%"></textarea>
+      <label style="flex:1 1 100%;font-size:14px"><input type="checkbox" name="donePast"> Mark anything already past its due date as done</label>
       <button class="btn primary" type="submit">Add them all</button></form></details>`;
   function today() {
     const d0 = todayStr(), nm = nowMin(), open = tasks.filter(t => !t.done);
@@ -304,7 +305,7 @@ export function renderSchool(main, ctx) {
     });
     main.querySelector('#simp')?.addEventListener('submit', async e => {
       e.preventDefault(); const f = new FormData(e.target);
-      try { const r = await post('/api/task-import', { text: f.get('text') }); tasks.push(...r.tasks); draw(); if (!r.tasks.length) alert('Nothing new to add. Each line needs a title, and repeats are skipped.'); }
+      try { const r = await post('/api/task-import', { text: f.get('text'), donePast: f.get('donePast') === 'on' }); tasks.push(...r.tasks); draw(); if (!r.tasks.length) alert('Nothing new to add. Each line needs a title, and repeats are skipped.'); }
       catch (err) { alert(err.message); }
     });
     main.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
