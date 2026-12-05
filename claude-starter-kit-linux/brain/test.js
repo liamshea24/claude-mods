@@ -205,3 +205,19 @@ test('SIS grades from the extension are checked before Brain keeps them', async 
   assert.deepEqual(ok.classes, [{ cls: 'Gamma 3 Honors', term: 96, final: 95 }, { cls: 'Block', term: null, final: null }]);
   for (const bad of [null, { term: 'Q2' }, { term: 'Q2', classes: [{ cls: '', term: 1 }] }, { term: 'Q2', classes: [{ cls: 'x', term: 'abc' }] }, { term: 'Q2', classes: [{ cls: 'x', term: 999 }] }]) assert.equal(icGrades(bad), null);
 });
+
+import { parseIcs, icsTasks } from './server.js';
+test('calendar feed: Classroom due dates are read, class meetings and long events are skipped', () => {
+  const ics = [
+    'BEGIN:VCALENDAR', 'X-WR-CALNAME:Classroom', 'BEGIN:VEVENT', 'UID:a1', 'SUMMARY:Ch 5 reading questions', 'DTSTART;TZID=America/New_York:20261210T235900', 'DTEND;TZID=America/New_York:20261210T235900',
+    'DESCRIPTION:AP Gov\\nhttps://classroom.google.com/c/123', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:a2', 'SUMMARY:Unit test', 'DTSTART;VALUE=DATE:20261212', 'DTEND;VALUE=DATE:20261213', 'DESCRIPTION:Math 2', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:a3', 'SUMMARY:Gov class', 'DTSTART:20261207T135500Z', 'DTEND:20261207T152500Z', 'RRULE:FREQ=DAILY', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:a4', 'SUMMARY:Field trip', 'DTSTART:20261208T130000Z', 'DTEND:20261208T230000Z', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:a5', 'SUMMARY:Old thing', 'DTSTART;VALUE=DATE:20250101', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const classes = [{ name: 'AP US Government & Politics', match: 'gov|politic' }, { name: 'Math 2 Honors', match: 'math' }];
+  const t = icsTasks(parseIcs(ics), classes, Date.parse('2026-12-05T12:00:00Z'));
+  assert.deepEqual(t.map(x => x.title), ['Ch 5 reading questions', 'Unit test']);
+  assert.equal(t[0].cls, 'AP US Government & Politics'); assert.equal(t[0].due, '2026-12-10'); assert.match(t[0].link, /classroom\.google\.com/);
+  assert.equal(t[1].kind, 'test'); assert.equal(t[1].due, '2026-12-12'); assert.equal(t[1].cls, 'Math 2 Honors');
+});

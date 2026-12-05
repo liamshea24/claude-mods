@@ -448,6 +448,75 @@ async function freshDash() {
   if (age === Infinity && dashRun) await dashRun; // first run ever: nothing to show yet
   return readJSON(DASH, null);
 }
+// ---------- Calendar feeds ----------
+// A calendar's share link (iCloud "Public Calendar", or Google Calendar's secret iCal address) lists due dates Brain can show.
+// The links are private, so they live in data/local/calendar-feeds.json: { "urls": ["webcal://..."] } (set it with bin/connect-calendar).
+const FEEDS = path.join(HERE, 'data/local/calendar-feeds.json');
+const icsUnesc = s => String(s || '').replace(/\\([nN,;\\])/g, (_, c) => /n/i.test(c) ? '\n' : c);
+// Wall-clock time in an IANA zone -> the real instant.
+function zonedInstant(y, mo, d, h, mi, s, tz) {
+  const guess = Date.UTC(y, mo - 1, d, h, mi, s);
+  try {
+    const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+    const at = t => { const p = Object.fromEntries(f.formatToParts(new Date(t)).map(x => [x.type, +x.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second); };
+    return new Date(guess - (at(guess) - guess));
+  } catch { return new Date(y, mo - 1, d, h, mi, s); }
+}
+function icsDate(val, params) {
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(String(val).trim());
+  if (!m) return null;
+  const [y, mo, d] = [+m[1], +m[2], +m[3]];
+  if (m[4] === undefined) return { allDay: true, day: `${m[1]}-${m[2]}-${m[3]}`, at: new Date(y, mo - 1, d, 12) };
+  const [h, mi, s] = [+m[4], +m[5], +(m[6] || 0)];
+  const tz = /TZID=([^;:]+)/i.exec(params || '')?.[1];
+  const at = m[7] ? new Date(Date.UTC(y, mo - 1, d, h, mi, s)) : tz ? zonedInstant(y, mo, d, h, mi, s, tz) : new Date(y, mo - 1, d, h, mi, s);
+  return { allDay: false, day: localDay(at.toISOString()), at };
+}
+// The events of an .ics file: { title, notes, link, uid, start, end, repeats, cal }.
+export function parseIcs(text) {
+  const lines = [];
+  for (const raw of String(text).replace(/\r\n?/g, '\n').split('\n')) { if (/^[ \t]/.test(raw) && lines.length) lines[lines.length - 1] += raw.slice(1); else lines.push(raw); }
+  const out = []; let cal = '', ev = null;
+  for (const l of lines) {
+    if (l === 'BEGIN:VEVENT') { ev = {}; continue; }
+    if (l === 'END:VEVENT') { if (ev?.start) out.push({ title: icsUnesc(ev.SUMMARY).trim(), notes: icsUnesc(ev.DESCRIPTION), link: ev.URL || '', uid: ev.UID || '', start: ev.start, end: ev.end || null, repeats: !!ev.RRULE, cancelled: /CANCELLED/i.test(ev.STATUS || ''), cal }); ev = null; continue; }
+    const i = l.indexOf(':'); if (i < 0) continue;
+    const head = l.slice(0, i), val = l.slice(i + 1), name = head.split(';')[0].toUpperCase(), params = head.slice(name.length);
+    if (!ev) { if (name === 'X-WR-CALNAME') cal = icsUnesc(val); continue; }
+    if (name === 'DTSTART') ev.start = icsDate(val, params); else if (name === 'DTEND') ev.end = icsDate(val, params);
+    else if (['SUMMARY', 'DESCRIPTION', 'URL', 'UID', 'RRULE', 'STATUS'].includes(name) && ev[name] === undefined) ev[name] = val;
+  }
+  return out;
+}
+// Due dates from a calendar: skip repeating events (your class meetings), cancelled ones, and anything long (not a deadline).
+export function icsTasks(events, classes, now = Date.now()) {
+  const from = new Date(now - 21 * 864e5).toISOString().slice(0, 10), to = new Date(now + 120 * 864e5).toISOString().slice(0, 10), items = [];
+  for (const e of events) {
+    if (!e.title || e.repeats || e.cancelled || !e.start || e.start.day < from || e.start.day > to) continue;
+    if (!e.start.allDay && e.end && !e.end.allDay && e.end.at - e.start.at > 3 * 36e5) continue;
+    if (e.start.allDay && e.end?.allDay && (e.end.at - e.start.at) > 1.5 * 864e5) continue;
+    const hay = `${e.cal} ${e.title} ${e.notes}`, cls = (classes || []).find(c => { try { return new RegExp(c.match || c.short || c.name, 'i').test(hay); } catch { return false; } });
+    items.push({ id: 'cal-' + crypto.createHash('sha1').update(e.uid || e.title + e.start.day).digest('hex').slice(0, 10), title: e.title, cls: cls?.name || e.cal || '', due: e.start.day,
+      dueAt: e.start.allDay ? null : e.start.at.toISOString(), kind: /\b(test|exam|quiz)\b/i.test(e.title) ? 'test' : 'assignment', link: /^https?:\/\//.test(e.link) ? e.link : (e.notes.match(/https?:\/\/\S+/) || [''])[0] });
+  }
+  return items;
+}
+export async function calendarLive() {
+  return cached('calendar', 10 * 60e3, async () => {
+    const urls = (readJSON(FEEDS, {}).urls || []).map(u => String(u).trim().replace(/^webcal:/i, 'https:')).filter(Boolean);
+    if (!urls.length) return { connected: false, why: 'No calendar link yet: run bin/connect-calendar.' };
+    const classes = readJSON(path.join(HERE, 'data/local/classes.json'), {}).classes || [], items = [], errors = [];
+    for (const u of urls) {
+      try {
+        if (!/^https:\/\//.test(u)) throw new Error('the link must start with webcal:// or https://');
+        const r = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(20000) });
+        if (!r.ok) throw new Error('the calendar answered ' + r.status);
+        items.push(...icsTasks(parseIcs(await r.text()), classes));
+      } catch (e) { errors.push(e.message); }
+    }
+    return { connected: true, at: new Date().toISOString(), items, error: errors.length ? 'Calendar could not be read: ' + errors.join('; ') : undefined };
+  });
+}
 // The routines' tasks, with Canvas's live status laid over them and new Canvas items added.
 // Assignments you add by hand in Brain (data/local/manual-tasks.json): for anything Canvas and Classroom can't show you.
 const MANUAL = path.join(HERE, 'data/local/manual-tasks.json');
@@ -466,7 +535,7 @@ export async function liveSchool() {
   return { ...r, tasks: [...r.tasks, ...mine] };
 }
 async function liveSchoolCore() {
-  const base = schoolData(), [cv, gc, gm] = await Promise.all([canvasLive(), classroomLive(), classroomMail()]), done = readJSON(DONE, {});
+  const base = schoolData(), [cv, gc, gm, cal] = await Promise.all([canvasLive(), classroomLive(), classroomMail(), calendarLive()]), done = readJSON(DONE, {});
   // Classroom items: match the routines' tasks by class + title (their ids differ), else add them.
   const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   for (const it of gc.items || []) {
@@ -486,6 +555,13 @@ async function liveSchoolCore() {
       if (ex) Object.assign(ex, { due: m.due }); else base.tasks.push({ id, title: m.title, cls: m.cls, due: m.due, kind: /question/.test(m.kind) ? 'question' : 'assignment', link: m.link, done: !!done[id], liveFrom: 'Classroom email' });
     }
   }
+  // Calendar feed (e.g. Classroom due dates shown in Apple Calendar): matched to what is already listed by title, else added.
+  for (const it of cal.items || []) {
+    const t = base.tasks.find(x => (x.id === it.id) || (norm(x.title) && (norm(x.title).includes(norm(it.title)) || norm(it.title).includes(norm(x.title))) && (!x.cls || !it.cls || norm(x.cls).split(' ')[0] === norm(it.cls).split(' ')[0] || it.due === x.due)));
+    if (t) { if (!t.due) t.due = it.due; if (!t.link && it.link) t.link = it.link; continue; }
+    base.tasks.push({ ...it, done: it.id in done ? !!done[it.id] : false, liveFrom: 'Calendar' });
+  }
+  base.liveCalendar = { connected: !!cal.connected, at: cal.at, error: cal.error, why: cal.why, count: (cal.items || []).length };
   base.classroomMail = { connected: !!gm.connected, at: gm.at, error: gm.error, why: gm.why, feed: (gm.mails || []).slice(0, 25) };
   if (!cv.items) return { ...base, live: cv };
   const byId = new Map(base.tasks.map(t => [t.id, t]));

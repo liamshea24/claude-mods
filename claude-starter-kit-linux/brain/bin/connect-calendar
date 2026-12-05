@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Adds a calendar share link to Brain (iCloud "Public Calendar" link, or Google Calendar's "secret address in iCal format").
+# Brain then shows the due dates in that calendar on the School tab. The link is saved in data/local/ (never uploaded anywhere).
+set -u
+here="$(cd "$(dirname "$0")/.." && pwd)"
+echo "Paste the calendar link (it starts with webcal:// or https://), then press Enter."
+IFS= read -r url </dev/tty || IFS= read -r url
+url="${url//[[:space:]]/}"
+case "$url" in webcal://*|https://*) ;; *) echo "That does not look like a calendar link, so nothing was saved."; exit 1;; esac
+node -e '
+const fs=require("fs"),p=process.argv[1]+"/data/local/calendar-feeds.json",u=process.argv[2];
+fs.mkdirSync(require("path").dirname(p),{recursive:true});
+let j={urls:[]};try{j=JSON.parse(fs.readFileSync(p,"utf8"))}catch{}
+j.urls=[...new Set([...(j.urls||[]),u])];fs.writeFileSync(p,JSON.stringify(j,null,1));console.log("Saved. Calendars connected:",j.urls.length);
+' "$here" "$url"
+echo "Reload the School tab in a minute (Brain re-reads calendars every 10 minutes)."

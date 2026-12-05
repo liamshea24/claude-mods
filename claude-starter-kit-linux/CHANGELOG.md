@@ -3,6 +3,7 @@
 ## Unreleased (Brain)
 - Brain: Courses tab gets a fake practice terminal (14 missions), a security toolbox, a "Using AI well" course with a prompt builder, and a learning streak.
 - Brain: React Bits animated backgrounds (Silk, Aurora, Iridescence, Galaxy, Threads, Light rays, Dark veil) replace the photos; "Glass: Smooth" is the fast default, "Fancy" is opt-in.
+- Brain: School reads due dates from a calendar share link (iCloud public calendar or Google secret iCal address): `bin/connect-calendar`.
 - Brain: `update.sh` updates `public/` and `server.js` without touching `data/`.
 
 ## 1.0.1-linux (2026-12-02)
