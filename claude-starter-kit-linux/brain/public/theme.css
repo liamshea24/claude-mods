@@ -495,7 +495,7 @@ p, li { text-wrap: pretty; }
 .metric b span, .gauge .dial-n span { font: inherit; letter-spacing: inherit; color: inherit; }
 
 /* the wireframe wheel in the sidebar: decoration only */
-.wheelwrap { margin: auto 0 0; height: 170px; flex: none; position: relative; }
+.wheelwrap { margin: auto 0 0; height: 210px; flex: none; position: relative; }
 .wheelwrap canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 8px rgba(255,255,255,.22)); }
 .wheelwrap + .gear { margin-top: 8px; }
 @media (max-height: 700px), (max-width: 760px) { .wheelwrap { display: none; } .wheelwrap + .gear { margin-top: auto; } }
