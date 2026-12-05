@@ -529,6 +529,42 @@ export function addManualTask(b) {
   const t = { id: 'man-' + crypto.randomBytes(5).toString('hex'), title, cls: String(b.cls || '').slice(0, 100), due, kind: ['assignment', 'quiz', 'test'].includes(b.kind) ? b.kind : 'assignment', manual: true, added: new Date().toISOString() };
   saveManual([...manualTasks(), t]); return t;
 }
+// Many assignments at once: one per line, parts split by | or a tab, in any order: class, title, due date.
+// "Gov | Chapter 5 reading | Dec 10"  "12/10 | Math | Unit 4 test"  "2026-12-10 | Latin | Vocab quiz"
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export function parseDay(txt, today = new Date()) {
+  const t = String(txt).trim().replace(/(\d)(st|nd|rd|th)\b/i, '$1'), p2 = n => String(n).padStart(2, '0'); let m, y, mo, d;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t))) [y, mo, d] = [+m[1], +m[2], +m[3]];
+  else if ((m = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(t))) [mo, d, y] = [+m[1], +m[2], m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 0];
+  else if ((m = /^(?:[a-z]{3,9},?\s+)?([a-z]{3,9})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/i.exec(t)) && MONTHS.includes(m[1].slice(0, 3).toLowerCase())) [mo, d, y] = [MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, +m[2], m[3] ? +m[3] : 0];
+  else return '';
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+  if (!y) { y = today.getFullYear(); if (new Date(y, mo - 1, d) < new Date(today.getFullYear(), today.getMonth(), today.getDate() - 60)) y++; }
+  return `${y}-${p2(mo)}-${p2(d)}`;
+}
+export function parseTaskList(text, classes, today = new Date()) {
+  const out = [];
+  for (const line of String(text || '').split(/\r?\n/).slice(0, 200)) {
+    const parts = line.split(/\s*\|\s*|\t+/).map(x => x.trim()).filter(Boolean); if (!parts.length) continue;
+    let due = '', cls = '', rest = [];
+    for (const x of parts) {
+      const dd = parseDay(x, today), c = (classes || []).find(k => { try { return new RegExp(k.match || k.short || k.name, 'i').test(x) && x.length <= 40; } catch { return false; } });
+      if (dd && !due) due = dd; else if (c && !cls) cls = c.name; else rest.push(x);
+    }
+    const title = rest.sort((a, b) => b.length - a.length)[0]; if (!title) continue;
+    out.push({ title: title.slice(0, 160), cls, due, kind: /\b(test|exam)\b/i.test(title) ? 'test' : /\bquiz\b/i.test(title) ? 'quiz' : 'assignment' });
+  }
+  return out;
+}
+export function importManualTasks(text) {
+  const classes = readJSON(path.join(HERE, 'data/local/classes.json'), {}).classes || [], have = manualTasks(), added = [];
+  for (const it of parseTaskList(text, classes)) {
+    if (have.some(t => t.title.toLowerCase() === it.title.toLowerCase() && (t.due || '') === it.due) || added.some(t => t.title.toLowerCase() === it.title.toLowerCase() && t.due === it.due)) continue;
+    added.push({ id: 'man-' + crypto.randomBytes(5).toString('hex'), ...it, manual: true, added: new Date().toISOString() });
+  }
+  if (added.length) saveManual([...have, ...added]);
+  return added;
+}
 export function removeManualTask(id) { const a = manualTasks(); if (!a.some(t => t.id === id)) return false; saveManual(a.filter(t => t.id !== id)); return true; }
 export async function liveSchool() {
   const r = await liveSchoolCore(), done = readJSON(DONE, {});
@@ -616,6 +652,7 @@ async function write(req, url, json) {
     return json({ ok: true });
   }
   if (url.pathname === '/api/task-add') { try { return json({ ok: true, task: { ...addManualTask(b), source: 'Added by you', done: false } }); } catch (e) { return json({ error: e.message }, 400); } }
+  if (url.pathname === '/api/task-import') { try { const t = importManualTasks(String(b.text || '').slice(0, 20000)); return json({ ok: true, tasks: t.map(x => ({ ...x, source: 'Added by you', done: false })) }); } catch (e) { return json({ error: e.message }, 400); } }
   if (url.pathname === '/api/task-remove') return removeManualTask(String(b.id || '')) ? json({ ok: true }) : json({ error: 'That assignment was not added by hand, so Brain will not remove it.' }, 404);
   if (url.pathname === '/api/note-save') { // overwrite an existing note
     const abs = safeRel(b.rel);

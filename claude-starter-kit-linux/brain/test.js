@@ -221,3 +221,15 @@ test('calendar feed: Classroom due dates are read, class meetings and long event
   assert.equal(t[0].cls, 'AP US Government & Politics'); assert.equal(t[0].due, '2026-12-10'); assert.match(t[0].link, /classroom\.google\.com/);
   assert.equal(t[1].kind, 'test'); assert.equal(t[1].due, '2026-12-12'); assert.equal(t[1].cls, 'Math 2 Honors');
 });
+
+import { parseTaskList, parseDay } from './server.js';
+test('paste a list: lines with class, title and date in any order become assignments', () => {
+  const classes = [{ name: 'AP US Government & Politics', match: 'gov|politic' }, { name: 'Math 2 Honors', match: 'math' }, { name: 'Latin 2', match: 'latin' }];
+  const today = new Date(2026, 11, 5);
+  assert.equal(parseDay('Dec 10', today), '2026-12-10'); assert.equal(parseDay('12/12', today), '2026-12-12'); assert.equal(parseDay('Jan 8', today), '2027-01-08');
+  assert.equal(parseDay('2026-12-11', today), '2026-12-11'); assert.equal(parseDay('Friday, Dec 11', today), '2026-12-11'); assert.equal(parseDay('banana', today), '');
+  const r = parseTaskList('Gov | Chapter 5 reading questions | Dec 10\n12/12 | Math | Unit 4 test\n\nLatin\tVocab quiz\t2026-12-11\nJust a title', classes, today);
+  assert.deepEqual(r.map(x => [x.title, x.cls, x.due, x.kind]), [
+    ['Chapter 5 reading questions', 'AP US Government & Politics', '2026-12-10', 'assignment'], ['Unit 4 test', 'Math 2 Honors', '2026-12-12', 'test'],
+    ['Vocab quiz', 'Latin 2', '2026-12-11', 'quiz'], ['Just a title', '', '', 'assignment']]);
+});

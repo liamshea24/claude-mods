@@ -5,6 +5,7 @@
 - Brain: React Bits animated backgrounds (Silk, Aurora, Iridescence, Galaxy, Threads, Light rays, Dark veil) replace the photos; "Glass: Smooth" is the fast default, "Fancy" is opt-in.
 - Brain: School reads due dates from a calendar share link (iCloud public calendar or Google secret iCal address): `bin/connect-calendar`.
 - Brain: the Canvas address can be saved in data/local/settings.json (bin/connect-canvas asks for it), so no environment variable is needed.
+- Brain: School has a "Paste a list of assignments" box (class | title | date per line) for classes that are not on Canvas.
 - Brain: `update.sh` updates `public/` and `server.js` without touching `data/`.
 
 ## 1.0.1-linux (2026-12-02)

@@ -137,7 +137,7 @@ export function renderSchool(main, ctx) {
       ${over ? `<div class="metric crit"><span>Overdue</span>${dial(over, 5)}<b style="color:var(--crit)">${over}</b></div>` : ''}
       <div class="metric ${due3 ? 'warn' : 'ok'}"><span>Due in 3 days</span>${dial(due3, 6)}<b>${due3}</b></div>
       ${nt ? `<div class="metric"><span>${daysUntil(nt.due) === 0 ? 'Test today' : `Days to ${esc(nt.title)}`}</span><b>${daysUntil(nt.due) === 0 ? 'Today' : daysUntil(nt.due)}</b></div>` : ''}
-    </div>${SCH.live?.connected && !SCH.live.error ? `<p class="fresh">● Live from Canvas, checked ${new Date(SCH.live.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Canvas status and grades come straight from Canvas</p>` : SCH.live?.error ? `<p class="fresh stale">${esc(SCH.live.error)}</p>` : '<p class="fresh">Canvas is not connected yet, so school data updates when the routines run. See the you\'s Assistant tab to connect it.</p>'}${last ? `<p class="fresh${-daysUntil(last) >= 3 ? ' stale' : ''}">Class data updated ${fmt(last)}${-daysUntil(last) >= 3 ? ` · ${-daysUntil(last)} days ago, ask Claude to "sync Brain"` : ''}</p>` : ''}`;
+    </div>${SCH.live?.connected && !SCH.live.error ? `<p class="fresh">● Live from Canvas, checked ${new Date(SCH.live.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Canvas status and grades come straight from Canvas</p>` : SCH.live?.error ? `<p class="fresh stale">${esc(SCH.live.error)}</p>` : '<p class="fresh">Canvas is not connected yet. In the brain folder, run bin/connect-canvas to connect it, or add assignments by hand below.</p>'}${last ? `<p class="fresh${-daysUntil(last) >= 3 ? ' stale' : ''}">Class data updated ${fmt(last)}${-daysUntil(last) >= 3 ? ` · ${-daysUntil(last)} days ago, ask Claude to "sync Brain"` : ''}</p>` : ''}`;
   }
 
   const addForm = () => `<details class="s-add"><summary>Add an assignment</summary>
@@ -145,7 +145,10 @@ export function renderSchool(main, ctx) {
       <select name="cls" aria-label="Class">${CLASSES.map(c => `<option value="${esc(c.name)}">${esc(c.short)}</option>`).join('')}<option value="">Other</option></select>
       <input name="due" type="date" value="${addDays(todayStr(), 1)}" aria-label="Due date">
       <select name="kind" aria-label="Type"><option value="assignment">Assignment</option><option value="quiz">Quiz</option><option value="test">Test</option></select>
-      <button class="btn primary" type="submit">Add</button></form></details>`;
+      <button class="btn primary" type="submit">Add</button></form></details>
+    <details class="s-add"><summary>Paste a list of assignments</summary>
+    <form id="simp" class="s-addform"><textarea name="text" rows="6" required placeholder="One per line, in any order, split by |&#10;Gov | Chapter 5 reading questions | Dec 10&#10;Math | Unit 4 test | 12/12&#10;Latin | Vocab quiz | 2026-12-11" aria-label="Assignments, one per line" style="flex:1 1 100%"></textarea>
+      <button class="btn primary" type="submit">Add them all</button></form></details>`;
   function today() {
     const d0 = todayStr(), nm = nowMin(), open = tasks.filter(t => !t.done);
     let h = addForm();
@@ -297,6 +300,11 @@ export function renderSchool(main, ctx) {
     main.querySelector('#sadd')?.addEventListener('submit', async e => {
       e.preventDefault(); const f = new FormData(e.target);
       try { const r = await post('/api/task-add', { title: f.get('title'), cls: f.get('cls'), due: f.get('due'), kind: f.get('kind') }); tasks.push(r.task); draw(); }
+      catch (err) { alert(err.message); }
+    });
+    main.querySelector('#simp')?.addEventListener('submit', async e => {
+      e.preventDefault(); const f = new FormData(e.target);
+      try { const r = await post('/api/task-import', { text: f.get('text') }); tasks.push(...r.tasks); draw(); if (!r.tasks.length) alert('Nothing new to add. Each line needs a title, and repeats are skipped.'); }
       catch (err) { alert(err.message); }
     });
     main.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
